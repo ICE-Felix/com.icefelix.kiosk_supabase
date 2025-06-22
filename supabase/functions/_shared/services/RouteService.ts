@@ -78,7 +78,9 @@ export class RouteService {
 
     try {
       if (contentType.includes("application/json")) {
-        return await req.clone().json();
+        const result = await req.clone().json();
+        console.log("JSON parse result:", result);
+        return result || {}; // Ensure we return an empty object if result is null/undefined
       }
 
       if (contentType.includes("application/x-www-form-urlencoded")) {
@@ -113,7 +115,8 @@ export class RouteService {
       
       // Try to parse as JSON first
       try {
-        return JSON.parse(rawText);
+        const parsed = JSON.parse(rawText);
+        return parsed || {}; // Ensure we return an empty object if parsed is null/undefined
       } catch {
         // If not JSON, try to parse as form data
         if (rawText.includes('=')) {
@@ -126,8 +129,8 @@ export class RouteService {
           return data;
         }
         
-        // If neither JSON nor form data, return as raw text
-        return { data: rawText };
+        // If neither JSON nor form data, return as raw text wrapped in object
+        return rawText ? { data: rawText } : {};
       }
     } catch (e) {
       console.error("Error parsing request body:", e);
@@ -194,6 +197,20 @@ export class RouteService {
           try {
             const data = await RouteService.parseRequestBody(req);
             console.log("Parsed request data:", data);
+            console.log("Parsed request data type:", typeof data);
+            
+            // CRITICAL FIX: Ensure data is not undefined before passing to controller
+            if (data === undefined || data === null) {
+              console.error("ERROR: Parsed data is undefined or null");
+              return ResponseService.error(
+                "Request body could not be parsed or is empty",
+                "INVALID_PAYLOAD",
+                400,
+                undefined,
+                RouteService.getResponseType(req)
+              );
+            }
+            
             return await controller.post(data, req);
           } catch (error) {
             console.error("Error parsing request body:", error);
