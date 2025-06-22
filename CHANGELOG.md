@@ -146,7 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Files Added
 - `.github/workflows/api-tests.yml` - GitHub Actions workflow
-- `tests/contacts.py` - Comprehensive API test suite
+- `tests/main.py` - Comprehensive API test suite
 - `tests/requirements.txt` - Python dependencies
 - `tests/README.md` - Testing documentation
 

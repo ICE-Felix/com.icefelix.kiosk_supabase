@@ -53,7 +53,7 @@ A comprehensive Python test suite for the Mommy HAI backend API, covering all en
 3. **Run tests:**
    ```bash
    cd tests
-   python contacts.py
+   python main.py
    ```
 
 ### GitHub Actions (CI/CD)
@@ -70,76 +70,91 @@ The tests run automatically on every push to `main` branch. You need to set thes
 
 ## 🔧 GitHub Actions Setup
 
-### 1. Add Repository Secret
+The repository includes a complete GitHub Actions workflow (`.github/workflows/api-tests.yml`) that:
 
-Go to your GitHub repository settings and add the following secret:
+1. **Triggers automatically** on push to `main` branch
+2. **Sets up Python 3.11** environment
+3. **Installs dependencies** from `requirements.txt`
+4. **Runs the complete test suite** (`python main.py`)
+5. **Reports results** with detailed success/failure information
 
-- **Name:** `SUPABASE_ANON_KEY`
-- **Value:** Your Supabase anonymous key
+### Setting up GitHub Secrets
 
-### 2. Workflow Configuration
-
-The workflow (`.github/workflows/api-tests.yml`) automatically:
-
-- ✅ Runs on every push to `main` branch
-- ✅ Runs on every pull request to `main`
-- ✅ Sets up Python 3.11 environment
-- ✅ Installs dependencies from `requirements.txt`
-- ✅ Executes full test suite
-- ✅ Uploads test artifacts
-- ✅ Provides detailed success/failure reporting
-
-### 3. Workflow Triggers
-
-```yaml
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-```
+1. Navigate to your repository on GitHub
+2. Go to **Settings** → **Secrets and variables** → **Actions**
+3. Click **New repository secret** and add:
+   - `SUPABASE_ANON_KEY`: Your Supabase anonymous API key
+   - `TEST_USER_EMAIL`: Email of your test user account
+   - `TEST_USER_PASSWORD`: Password of your test user account
 
 ## 📊 Test Results
 
-### Success Output
+When you run `python main.py`, you'll see:
+
+- **Real-time test execution** with colored output
+- **Detailed request/response information** for each test
+- **Authentication status** and token validation
+- **CRUD operation results** for all endpoints
+- **Validation testing** with error scenarios
+- **Final summary** with success rates and timing
+
+## 🐛 Troubleshooting
+
+### Common Issues
+
+1. **Authentication Failed**
+   ```
+   ❌ Authentication failed! Skipping authenticated tests.
+   ```
+   - Check your `TEST_USER_EMAIL` and `TEST_USER_PASSWORD`
+   - Ensure the user account exists and has admin privileges
+
+2. **API Key Invalid**
+   ```
+   ❌ SUPABASE_ANON_KEY environment variable not set!
+   ```
+   - Verify your Supabase anonymous key is correct
+   - Check the environment variable is properly set
+
+3. **Network/Connection Issues**
+   - Verify the Supabase URL is accessible
+   - Check your internet connection
+   - Ensure Supabase service is running
+
+### Debug Mode
+
+For more detailed debugging, you can modify the test file to increase logging:
+
+```python
+# In main.py, change logging level
+logging.basicConfig(level=logging.DEBUG)
 ```
-🎉 API Test Suite: SUCCESS
-✅ All endpoints tested and validated
-✅ Authentication working correctly
-✅ CRUD operations verified
-✅ Validation tests passed
-```
 
-### Sample Test Run
-```
-🚀 Starting Mommy HAI API Test Suite
-Base URL: https://your-project.supabase.co
+## 🔄 Continuous Integration
 
-============================================================
-                       AUTHENTICATION                       
-============================================================
-✓ PASS LOGIN
+The test suite is designed for CI/CD integration:
 
-============================================================
-                     CONTACTS API TESTS                     
-============================================================
-✓ PASS GET contacts
-✓ PASS POST contacts
-✓ PASS GET contacts/{id}
-✓ PASS PUT contacts/{id}
-✓ PASS DELETE contacts/{id}
-✓ PASS OPTIONS contacts
-✓ PASS HEAD contacts
+- **Automated execution** on every push
+- **Parallel test execution** for faster results  
+- **Detailed reporting** with pass/fail status
+- **Artifact collection** for test results
+- **Email notifications** on test failures (configurable)
 
-... (all other endpoints)
+## 📈 Extending the Test Suite
 
-============================================================
-                   TEST EXECUTION SUMMARY                   
-============================================================
-Total Tests: 39
-Passed: 39
-Failed: 0
-Success Rate: 100.0%
+To add new tests:
+
+1. **Add new test methods** following the naming pattern `test_*_api()`
+2. **Update the `run_all_tests()`** method to include your new tests
+3. **Add validation tests** in the `test_*_validation()` methods
+4. **Update documentation** to reflect new test coverage
+
+Example:
+```python
+def test_new_api(self):
+    """Test all New API endpoints"""
+    self.print_header("NEW API TESTS")
+    # Add your test implementation
 ```
 
 ## 🔍 Test Details

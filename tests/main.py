@@ -58,10 +58,6 @@ class MommyHAIApiTester:
         # Session for connection pooling
         self.session = requests.Session()
         
-        # Set the API key - you'll need to provide this
-        # From the test files, it appears to be the SUPABASE_ANON_KEY
-        self.env["apikey"] = "YOUR_SUPABASE_ANON_KEY_HERE"  # Replace with actual key
-        
     def print_header(self, title: str):
         """Print a formatted header"""
         print(f"\n{Fore.CYAN}{'='*60}")

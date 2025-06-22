@@ -47,8 +47,7 @@ jobs:
         TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
       run: |
         cd tests
-        echo "🚀 Starting API test suite..."
-        python contacts.py
+        python main.py
         
     - name: Check test results
       if: always()

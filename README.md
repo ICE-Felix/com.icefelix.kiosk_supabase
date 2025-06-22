@@ -68,24 +68,44 @@ backend/
 - Supabase account and project
 - GitHub repository (for CI/CD)
 
-### Local Testing
+### 🧪 Testing
+
+The project includes a comprehensive test suite with 100% API coverage:
+
 ```bash
 # Install test dependencies
 pip install -r tests/requirements.txt
 
-# Set your Supabase key
+# Set environment variables
 export SUPABASE_ANON_KEY='your_supabase_anon_key'
+export TEST_USER_EMAIL='your_test_user@example.com'
+export TEST_USER_PASSWORD='your_test_password'
 
-# Run the test suite
-cd tests && python contacts.py
+# Run tests
+cd tests
+python main.py
 ```
 
-### GitHub Actions Setup
-1. Go to repository Settings → Secrets and variables → Actions
-2. Add new repository secret:
-   - **Name:** `SUPABASE_ANON_KEY`
-   - **Value:** Your Supabase anonymous key
-3. Push to main branch - tests run automatically! 🚀
+**Test Coverage:**
+- ✅ 39 comprehensive tests
+- ✅ All CRUD operations for every endpoint
+- ✅ Authentication & authorization
+- ✅ Input validation & error handling
+- ✅ HTTP method validation (OPTIONS, HEAD, etc.)
+
+### 🔄 CI/CD Pipeline
+
+GitHub Actions automatically runs the full test suite on every push to `main`:
+
+1. **Automated Testing** - Complete API validation
+2. **Environment Setup** - Python 3.11 with dependency caching  
+3. **Security** - Credentials via GitHub Secrets
+4. **Reporting** - Detailed test results and artifacts
+
+**Required GitHub Secrets:**
+- `SUPABASE_ANON_KEY` - Supabase anonymous key
+- `TEST_USER_EMAIL` - Test user email (admin privileges required)
+- `TEST_USER_PASSWORD` - Test user password
 
 ## API Endpoints
 
@@ -219,66 +239,4 @@ https://your-project.supabase.co/functions/v1/users
 #### Endpoints
 
 - `GET /users` - List all users (admin only)
-- `GET /users/{id}` - Get a specific user
-- `POST /users` - Create a new user (admin only)
-- `PUT /users/{id}` - Update a user (admin or self)
-- `DELETE /users/{id}` - Delete a user (admin only)
-
-#### User Schema
-
-```json
-{
-  "id": "uuid",
-  "email": "string (required, validated email format)",
-  "first_name": "string (from app_metadata)",
-  "last_name": "string (from app_metadata)",
-  "userrole": "string (admin/user/moderator)",
-  "email_confirmed_at": "timestamp",
-  "phone": "string (optional)",
-  "phone_confirmed_at": "timestamp",
-  "created_at": "timestamp",
-  "updated_at": "timestamp",
-  "last_sign_in_at": "timestamp",
-  "banned_until": "timestamp (null if not banned)"
-}
-```
-
-## 🔐 Authentication
-
-All API endpoints require authentication using Supabase JWT tokens:
-
-```bash
-# Login to get token
-POST /auth/v1/token?grant_type=password
-{
-  "email": "user@example.com",
-  "password": "password"
-}
-
-# Use token in subsequent requests
-Authorization: Bearer <jwt_token>
-```
-
-## 🚀 Deployment
-
-The backend is deployed on Supabase Edge Functions with automatic scaling and global distribution.
-
-## 📊 Monitoring
-
-- **Automated testing** on every deployment
-- **Real-time error tracking** through Supabase dashboard
-- **Performance monitoring** for all endpoints
-- **Test artifacts** for debugging failed deployments
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Ensure all tests pass locally
-5. Submit a pull request
-6. Automated tests will validate your changes
-
-## 📝 License
-
-This project is licensed under the MIT License. 
+- `
