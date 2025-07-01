@@ -58,6 +58,7 @@ backend/
 | Partners API | 7 tests | ✅ 100% |
 | Users API | 5 tests | ✅ 100% |
 | Notifications API | 7 tests | ✅ 100% |
+| Locale API | 7 tests | ✅ 100% |
 | Blank API | 7 tests | ✅ 100% |
 | Validation Tests | 4 tests | ✅ 100% |
 
@@ -226,6 +227,65 @@ https://your-project.supabase.co/functions/v1/contacts
   "deleted_at": "timestamp (null for active records)"
 }
 ```
+
+### Locale API
+
+The locale API provides complete CRUD operations for managing application locales with comprehensive validation and error handling.
+
+#### Base URL
+```
+https://your-project.supabase.co/functions/v1/locale
+```
+
+#### Endpoints
+
+- `GET /locale` - List all locales
+- `GET /locale/{id}` - Get a specific locale
+- `POST /locale` - Create a new locale
+- `PUT /locale/{id}` - Update a locale (partial updates supported)
+- `DELETE /locale/{id}` - Soft delete a locale
+
+#### Locale Schema
+
+```json
+{
+  "id": "uuid",
+  "code": "string (required, unique locale code)",
+  "label": "string (required, display name)",
+  "created_at": "timestamp",
+  "updated_at": "timestamp",
+  "deleted_at": "timestamp (null for active records)"
+}
+```
+
+#### Example Requests
+
+**Create Locale:**
+```json
+POST /locale
+{
+  "code": "en-US",
+  "label": "English (United States)"
+}
+```
+
+**Update Locale:**
+```json
+PUT /locale/{id}
+{
+  "label": "English (US)"
+}
+```
+
+#### Features
+
+- **Comprehensive Validation** - Required field validation with detailed error messages
+- **404 Error Handling** - Proper resource not found responses for GET, PUT, and DELETE operations
+- **Existence Validation** - Pre-operation checks to ensure resources exist before modifications
+- **Soft Delete** - Non-destructive deletion with `deleted_at` timestamp
+- **String Trimming** - Automatic whitespace trimming for code and label fields
+- **Partial Updates** - PUT operations only update provided fields
+- **Consistent Error Responses** - Standardized error format across all operations
 
 ### Users API
 

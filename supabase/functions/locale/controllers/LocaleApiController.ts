@@ -53,13 +53,12 @@ export class LocaleApiController extends Controller<LocaleResourceData> {
       errors
     };
   }
+  
   // Core API methods
   override async get(id?: string, _req?: Request): Promise<Response> {
     this.logAction("LocaleAPI GET", { id });
 
     const { client } = await AuthenticationService.authenticate(_req!);
-
-    this.logAction(typeof client);
 
     if (id) {
       console.log(`API: Fetching locale with id: ${id}`);
@@ -71,6 +70,16 @@ export class LocaleApiController extends Controller<LocaleResourceData> {
         .single()
         .then(({ data, error }) => {
           if (error) {
+            // Handle the case where resource is not found
+            if (error.code === 'PGRST116') {
+              return ResponseService.error(
+                "Locale not found",
+                "NOT_FOUND",
+                404,
+                undefined,
+                ResponseType.API,
+              );
+            }
             return ResponseService.error(
               "Error fetching locale",
               error.code,
@@ -89,7 +98,7 @@ export class LocaleApiController extends Controller<LocaleResourceData> {
         });
     }
 
-    console.log("API: Fetching all locale");
+    console.log("API: Fetching all locales");
     return client
       .from('locale')
       .select('*')
@@ -98,7 +107,7 @@ export class LocaleApiController extends Controller<LocaleResourceData> {
       .then(({ data, error }) => {
         if (error) {
           return ResponseService.error(
-            "Error fetching locale",
+            "Error fetching locales",
             error.code,
             400,
             error,
@@ -115,55 +124,55 @@ export class LocaleApiController extends Controller<LocaleResourceData> {
       });
   }
   
-    override async post(data: LocaleResourceData, _req?: Request): Promise<Response> {
-      this.logAction('LocaleAPI POST', { data });
-      
-      // Validate locale data
-      const validation = this.validateLocaleData(data);
-      if (!validation.isValid) {
-        return Promise.resolve(ResponseService.error(
-          "Validation failed",
-          "VALIDATION_ERROR",
-          400,
-          { errors: validation.errors },
-          ResponseType.API
-        ));
-      }
-
-      const {client} = await AuthenticationService.authenticate(_req!);
-      
-      // Prepare data for insertion (trim strings and handle nulls)
-      const localeData = {
-        code: data.code.trim(),
-        label: data.label.trim()
-      };
-      
-      console.log("API: Creating new locale", localeData);
-      
-      return client
-        .from('locale')
-        .insert(localeData)
-        .select()
-        .single()
-        .then(({ data, error }) => {
-          if (error) {
-            return ResponseService.error(
-              "Error creating locale",
-              error.code,
-              400,
-              error,
-              ResponseType.API
-            );
-          }
-          return ResponseService.created(
-            data,
-            data.id,
-            ResponseType.API
-          );
-        });
+  override async post(data: LocaleResourceData, _req?: Request): Promise<Response> {
+    this.logAction('LocaleAPI POST', { data });
+    
+    // Validate locale data
+    const validation = this.validateLocaleData(data);
+    if (!validation.isValid) {
+      return Promise.resolve(ResponseService.error(
+        "Validation failed",
+        "VALIDATION_ERROR",
+        400,
+        { errors: validation.errors },
+        ResponseType.API
+      ));
     }
 
- override async put(id: string, data: Partial<LocaleResourceData>, _req?: Request): Promise<Response> {
+    const {client} = await AuthenticationService.authenticate(_req!);
+    
+    // Prepare data for insertion (trim strings and handle nulls)
+    const localeData = {
+      code: data.code.trim(),
+      label: data.label.trim()
+    };
+    
+    console.log("API: Creating new locale", localeData);
+    
+    return client
+      .from('locale')
+      .insert(localeData)
+      .select()
+      .single()
+      .then(({ data, error }) => {
+        if (error) {
+          return ResponseService.error(
+            "Error creating locale",
+            error.code,
+            400,
+            error,
+            ResponseType.API
+          );
+        }
+        return ResponseService.created(
+          data,
+          data.id,
+          ResponseType.API
+        );
+      });
+  }
+
+  override async put(id: string, data: Partial<LocaleResourceData>, _req?: Request): Promise<Response> {
     this.logAction('LocaleAPI PUT', { id, data });
     
     // Validate locale data (only validates present fields)
@@ -179,6 +188,43 @@ export class LocaleApiController extends Controller<LocaleResourceData> {
     }
 
     const {client} = await AuthenticationService.authenticate(_req!);
+    
+    // First check if the resource exists
+    const { data: existingData, error: checkError } = await client
+      .from('locale')
+      .select('id')
+      .eq('id', id)
+      .is('deleted_at', null)
+      .single();
+
+    if (checkError) {
+      if (checkError.code === 'PGRST116') {
+        return ResponseService.error(
+          "Locale not found",
+          "NOT_FOUND", 
+          404,
+          undefined,
+          ResponseType.API
+        );
+      }
+      return ResponseService.error(
+        "Error checking locale",
+        checkError.code,
+        400,
+        checkError,
+        ResponseType.API
+      );
+    }
+
+    if (!existingData) {
+      return ResponseService.error(
+        "Locale not found",
+        "NOT_FOUND",
+        404,
+        undefined,
+        ResponseType.API
+      );
+    }
     
     // Prepare data for update (only include fields that were sent)
     const localeData: Record<string, any> = {
@@ -222,16 +268,77 @@ export class LocaleApiController extends Controller<LocaleResourceData> {
       });
   }
   
-  override delete(id: string, _req?: Request): Promise<Response> {
+  override async delete(id: string, _req?: Request): Promise<Response> {
     this.logAction('LocaleAPI DELETE', { id });
     
-    console.log(`API: Deleting locale resource with id: ${id}`);
-    // Add your custom logic here
-    return Promise.resolve(ResponseService.success(
-      { deleted: true, id },
-      200,
-      undefined,
-      ResponseType.API
-    ));
+    const {client} = await AuthenticationService.authenticate(_req!);
+    
+    // First check if the resource exists
+    const { data: existingData, error: checkError } = await client
+      .from('locale')
+      .select('id')
+      .eq('id', id)
+      .is('deleted_at', null)
+      .single();
+
+    if (checkError) {
+      if (checkError.code === 'PGRST116') {
+        return ResponseService.error(
+          "Locale not found",
+          "NOT_FOUND",
+          404,
+          undefined,
+          ResponseType.API
+        );
+      }
+      return ResponseService.error(
+        "Error checking locale",
+        checkError.code,
+        400,
+        checkError,
+        ResponseType.API
+      );
+    }
+
+    if (!existingData) {
+      return ResponseService.error(
+        "Locale not found",
+        "NOT_FOUND",
+        404,
+        undefined,
+        ResponseType.API
+      );
+    }
+    
+    console.log(`API: Soft deleting locale with id: ${id}`);
+    
+    // Perform soft delete by setting deleted_at timestamp
+    return client
+      .from('locale')
+      .update({ 
+        deleted_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id)
+      .is('deleted_at', null)
+      .select()
+      .single()
+      .then(({ data, error }) => {
+        if (error) {
+          return ResponseService.error(
+            "Error deleting locale",
+            error.code,
+            400,
+            error,
+            ResponseType.API
+          );
+        }
+        return ResponseService.success(
+          { deleted: true, id, deleted_at: data.deleted_at },
+          200,
+          undefined,
+          ResponseType.API
+        );
+      });
   }
 }
