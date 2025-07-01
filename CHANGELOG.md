@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Locale API Enhancement** - Complete CRUD operations implementation for locale management
+  - Proper 404 error handling for not found resources with PGRST116 error code detection
+  - Resource existence validation for PUT and DELETE operations before attempting modifications
+  - Full soft delete functionality implementation with `deleted_at` and `updated_at` timestamp management
+  - Improved error messaging consistency across all operations
+
+### Fixed
+- **Locale API Controller** - Fixed route configuration from "blank" to "locale" in RouteService
+- **Error Handling** - Enhanced GET operation with proper not found response (404 status)
+- **Data Validation** - Added existence checks before PUT and DELETE operations to prevent operations on non-existent resources
+- **Console Logging** - Fixed log messages from "locale" to "locales" for consistency
+- **Delete Operation** - Replaced mock delete response with actual soft delete implementation
+- **Code Quality** - Improved indentation and removed debug logging statements
+
+### Technical Details - Locale API
+- Implemented proper PGRST116 error code handling for PostgreSQL "not found" responses
+- Added comprehensive existence validation using `is('deleted_at', null)` filters
+- Enhanced soft delete with proper timestamp management for audit trails
+- Improved error response consistency with appropriate HTTP status codes
+- Fixed route configuration to properly handle locale-specific requests
 - Complete Notifications API implementation with full CRUD operations
 - User Notifications API for managing notification assignments to users
 - Support for both global notifications and user-specific notifications

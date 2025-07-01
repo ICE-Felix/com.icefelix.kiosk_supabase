@@ -22,7 +22,7 @@ export const handler = async (req: Request) => {
     const webController = new LocaleWebController();
 
     // Pass the authenticated client, request body, and request type to the route handler
-    return await RouteService.handleRequest(req, apiController, webController, "blank", { type, requestType });
+    return await RouteService.handleRequest(req, apiController, webController, "locale", { type, requestType });
   } catch (error) {
     // Handle any unexpected errors
     console.error("Error:", error);
