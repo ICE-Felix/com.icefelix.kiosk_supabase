@@ -8,6 +8,156 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Venues API** - Complete CRUD operations for venue management
+  - Full venue management with comprehensive field support
+  - Location data handling (latitude, longitude, city, address)
+  - Relationship management with contacts, venue categories, countries, and regions
+  - Boolean field validation for `is_active` and `is_online` status
+  - Automatic related data population (contact names, category names, etc.)
+  - Comprehensive validation for all field types (strings, UUIDs, booleans)
+  - Support for partial updates with selective field validation
+  - Soft delete functionality with proper timestamp management
+- **Venue General Attributes API Enhancements** - Improved validation methods
+  - Added `validateVenueGeneralAttributesDataForUpdate()` method for partial updates
+  - Enhanced validation for `type` and `value` fields during updates
+  - Improved error handling and validation consistency
+- **Countries API Enhancements** - Added missing validation methods
+  - Added `validateCountriesDataForUpdate()` method for partial updates
+  - Enhanced validation for `name` field during updates
+  - Improved consistency with other API controllers
+- **Regions API Implementation** - Complete regional management system
+  - Full CRUD operations with country relationship support
+  - UUID validation for `country_id` foreign key references
+  - Automatic country name population in responses
+  - Comprehensive validation for both create and update operations
+  - Soft delete functionality with proper error handling
+- **Postman Collections** - Complete API testing suites
+  - **Venue General Attributes Postman Collection** - Full CRUD testing with venue-specific examples
+  - **Venues Postman Collection** - Comprehensive testing with relationship support
+  - **Authentication sections** with login and permission checking
+  - **Environment variables** for UUID management and chaining requests
+  - **Realistic test data** with venue-appropriate examples (hotels, restaurants, educational centers)
+  - **Validation testing** scenarios for error handling
+  - **Web interface testing** with HTML Accept headers
+
+### Fixed
+- **VenueGeneralAttributesApiController** - Resolved missing validation method error
+  - Fixed `validateVenueGeneralAttributesDataForUpdate` method not found on line 159
+  - Added proper partial update validation for `type` and `value` fields
+- **CountriesApiController** - Resolved missing validation method error
+  - Fixed `validateCountriesDataForUpdate` method not found
+  - Added proper partial update validation for `name` field
+- **RegionsApiController** - Resolved missing UUID validation method
+  - Fixed `isValidUUID` method not found error
+  - Added proper UUID validation with regex pattern for foreign key references
+- **Validation Consistency** - Improved validation patterns across all controllers
+  - Standardized validation method signatures and return types
+  - Enhanced error message consistency and clarity
+  - Fixed validation logic for optional fields and partial updates
+
+### Changed
+- **Venues Data Structure** - Enhanced venue management capabilities
+  - Updated venue interface to support all database fields
+  - Added comprehensive relationship support (contacts, categories, countries, regions)
+  - Enhanced boolean field handling with multiple input format support
+  - Improved response structure with automatic related name population
+- **Validation Architecture** - Standardized validation across all APIs
+  - Unified validation method patterns for create vs update operations
+  - Enhanced error reporting with detailed field-specific messages
+  - Improved UUID validation consistency across all controllers
+- **Postman Collection Structure** - Enhanced testing capabilities
+  - Added comprehensive environment variable management
+  - Improved test data with realistic venue examples
+  - Enhanced relationship testing with foreign key support
+  - Added comprehensive error scenario testing
+
+### Technical Details - Venues API
+- **Database Schema Integration**: Full support for venues table with all fields
+  - `id` (UUID, primary key)
+  - `name`, `city`, `address` (text fields with validation)
+  - `latitude`, `longitude` (location coordinates as text)
+  - `contact_id`, `venue_category_id`, `country_id`, `region_id` (UUID foreign keys)
+  - `is_active`, `is_online` (boolean fields with flexible input handling)
+  - `created_at`, `updated_at`, `deleted_at` (timestamp management)
+- **Relationship Management**: Advanced join queries for related data
+  - Contact information with automatic name concatenation
+  - Venue category integration with name population
+  - Country and region data with automatic name resolution
+  - Comprehensive select queries with nested relationship data
+- **Validation System**: Multi-layered validation architecture
+  - String field validation with trimming and empty string detection
+  - UUID validation with regex pattern matching
+  - Boolean field validation supporting multiple input formats (boolean, "1"/"0", 1/0)
+  - Partial update validation for selective field updates
+  - Comprehensive error reporting with field-specific messages
+
+### Technical Details - Enhanced Validation Methods
+- **VenueGeneralAttributesApiController**: Added missing validation methods
+  - `validateVenueGeneralAttributesDataForUpdate()` for partial updates
+  - Enhanced validation for `type` and `value` fields
+  - Improved error handling consistency
+- **CountriesApiController**: Added missing validation methods
+  - `validateCountriesDataForUpdate()` for partial updates
+  - Enhanced validation for `name` field
+  - Improved validation consistency
+- **RegionsApiController**: Added missing UUID validation
+  - `isValidUUID()` method with proper regex pattern
+  - Enhanced foreign key validation for `country_id`
+  - Improved error handling for invalid UUID formats
+
+### Technical Details - Postman Collections
+- **Venue General Attributes Collection**: Complete testing suite
+  - Authentication with login and permission checking
+  - CRUD operations with venue-specific examples (parking, wifi attributes)
+  - Environment variables for UUID management
+  - Error scenario testing for validation
+- **Venues Collection**: Comprehensive venue testing
+  - Full CRUD operations with realistic venue data
+  - Relationship testing with foreign key support
+  - Location data testing with coordinates
+  - Boolean field testing with multiple input formats
+  - Advanced scenarios with related entity creation
+  - Web interface testing with HTML responses
+
+### Files Added
+- `supabase/functions/venues/` - Complete venues API implementation
+  - `supabase/functions/venues/index.ts` - Main entry point with routing
+  - `supabase/functions/venues/controllers/VenuesApiController.ts` - Full CRUD API controller
+  - `supabase/functions/venues/controllers/VenuesWebController.ts` - Web interface controller
+  - `supabase/functions/venues/tests/blank.test.ts` - Comprehensive test suite
+- `venue_general_attributes_postman.json` - Complete Postman collection for venue attributes
+- `venues_postman.json` - Complete Postman collection for venues API
+
+### Files Modified
+- `supabase/functions/venue_general_attributes/controllers/VenueGeneralAttributesApiController.ts`
+  - Added `validateVenueGeneralAttributesDataForUpdate()` method
+  - Enhanced validation consistency and error handling
+- `supabase/functions/countries/controllers/CountriesApiController.ts`
+  - Added `validateCountriesDataForUpdate()` method
+  - Enhanced validation for partial updates
+- `supabase/functions/regions/controllers/RegionsApiController.ts`
+  - Added `isValidUUID()` method for proper UUID validation
+  - Enhanced foreign key validation and error handling
+- `CHANGELOG.md` - This comprehensive changelog update
+
+### Database Schema
+- **Venues Table**: Complete venue management schema
+  - Primary key: `id` (UUID with auto-generation)
+  - Required fields: None (all fields optional for maximum flexibility)
+  - Location fields: `latitude`, `longitude`, `city`, `address`
+  - Relationship fields: `contact_id`, `venue_category_id`, `country_id`, `region_id`
+  - Status fields: `is_active`, `is_online` (boolean with flexible input)
+  - Audit fields: `created_at`, `updated_at`, `deleted_at`
+  - Foreign key constraints to contacts, venue_categories, countries, regions tables
+- **Enhanced Validation**: Improved validation across all existing tables
+  - Better UUID validation patterns
+  - Enhanced partial update support
+  - Improved error handling and reporting
+
+## [Previous Versions]
+
+### Added
+=======
 - **News API Enhancement** - Complete filtering, pagination, and search functionality
   - Category filtering by `category_id` parameter for news by category
   - Full pagination support with `limit`, `offset`, and `page` parameters
@@ -25,6 +175,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - CRUD operations (POST, PUT, DELETE)
   - Error handling and edge case validation
   - Invalid parameters and unsupported methods testing
+  
 - **Locale API Enhancement** - Complete CRUD operations implementation for locale management
   - Proper 404 error handling for not found resources with PGRST116 error code detection
   - Resource existence validation for PUT and DELETE operations before attempting modifications
