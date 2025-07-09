@@ -364,6 +364,71 @@ export class NewsApiController extends Controller<NewsData> {
 
     const { client } = await AuthenticationService.authenticate(_req!);
 
+    // Extract query parameters from the request URL
+    let categoryId: string | null = null;
+    let searchTerm: string | null = null;
+    let limit = 20; // Default limit
+    let offset = 0; // Default offset
+    let page: number | null = null;
+
+    if (_req) {
+      const url = new URL(_req.url);
+      categoryId = url.searchParams.get('category_id');
+      searchTerm = url.searchParams.get('search');
+      
+      console.log("DEBUG: Raw URL parameters:", {
+        category_id: categoryId,
+        search: searchTerm,
+        limit: url.searchParams.get('limit'),
+        offset: url.searchParams.get('offset'),
+        page: url.searchParams.get('page'),
+        fullUrl: _req.url
+      });
+      
+      // Parse pagination parameters
+      const limitParam = url.searchParams.get('limit');
+      const offsetParam = url.searchParams.get('offset');
+      const pageParam = url.searchParams.get('page');
+
+      if (limitParam) {
+        const parsedLimit = parseInt(limitParam, 10);
+        if (!isNaN(parsedLimit) && parsedLimit > 0 && parsedLimit <= 100) {
+          limit = parsedLimit;
+        }
+      }
+
+      if (offsetParam) {
+        const parsedOffset = parseInt(offsetParam, 10);
+        if (!isNaN(parsedOffset) && parsedOffset >= 0) {
+          offset = parsedOffset;
+        }
+      }
+
+      if (pageParam) {
+        const parsedPage = parseInt(pageParam, 10);
+        if (!isNaN(parsedPage) && parsedPage >= 1) {
+          page = parsedPage;
+          offset = (page - 1) * limit;
+        }
+      }
+
+      // Clean and validate search term
+      if (searchTerm) {
+        searchTerm = searchTerm.trim();
+        if (searchTerm.length === 0) {
+          searchTerm = null;
+        }
+      }
+    }
+
+    console.log("DEBUG: Processed parameters:", {
+      categoryId,
+      searchTerm,
+      limit,
+      offset,
+      page
+    });
+
     if (id) {
       console.log(`API: Fetching news with id: ${id}`);
       return client
@@ -406,14 +471,75 @@ export class NewsApiController extends Controller<NewsData> {
         });
     }
 
-    console.log("API: Fetching all news");
-    return client
+    // Build base query for counting total items
+    let countQuery = client
+      .from("news")
+      .select("*", { count: "exact", head: true })
+      .is("deleted_at", null);
+
+    // Build query for fetching multiple news items
+    let query = client
       .from("news")
       .select(this.getSelectQuery())
-      .is("deleted_at", null)
+      .is("deleted_at", null);
+
+    // Add category filter if provided
+    if (categoryId) {
+      console.log("DEBUG: Adding category filter:", categoryId);
+      query = query.eq("news_categories_id", categoryId);
+      countQuery = countQuery.eq("news_categories_id", categoryId);
+    }
+
+    // Add search filter if provided
+    if (searchTerm) {
+      console.log("DEBUG: Adding search filter:", searchTerm);
+      
+      // Simple approach: Search in title field first, then extend if needed
+      const searchPattern = `%${searchTerm}%`;
+      console.log("DEBUG: Search pattern:", searchPattern);
+      
+      // Method 1: Try PostgreSQL text search syntax
+      try {
+        // Using proper PostgREST syntax for OR conditions
+        query = query.or(`title.ilike.${searchPattern},keywords.ilike.${searchPattern},body.ilike.${searchPattern}`);
+        countQuery = countQuery.or(`title.ilike.${searchPattern},keywords.ilike.${searchPattern},body.ilike.${searchPattern}`);
+        console.log("DEBUG: PostgREST OR search applied");
+      } catch (error) {
+        console.error("DEBUG: PostgREST OR failed, trying simple title search:", error);
+        
+        // Fallback: Simple title search
+        query = query.ilike("title", searchPattern);
+        countQuery = countQuery.ilike("title", searchPattern);
+        console.log("DEBUG: Fallback to simple title search");
+      }
+    }
+
+    // Log the current operation
+    const logParams = [];
+    if (categoryId) logParams.push(`category_id: ${categoryId}`);
+    if (searchTerm) logParams.push(`search: "${searchTerm}"`);
+    logParams.push(`limit: ${limit}, offset: ${offset}`);
+
+    if (logParams.length > 0) {
+      console.log(`API: Fetching news with ${logParams.join(', ')}`);
+    } else {
+      console.log(`API: Fetching all news with pagination (limit: ${limit}, offset: ${offset})`);
+    }
+
+    // Get total count first
+    console.log("DEBUG: Executing count query...");
+    const countResult = await countQuery;
+    console.log("DEBUG: Count query result:", countResult);
+    const totalCount = countResult.count || 0;
+
+    // Apply pagination and execute main query
+    console.log("DEBUG: Executing main query with range:", { offset, end: offset + limit - 1 });
+    return query
       .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1)
       .then(async ({ data, error }) => {
         if (error) {
+          console.log("DEBUG: Query error:", error);
           return ResponseService.error(
             "Error fetching news",
             error.code,
@@ -423,7 +549,8 @@ export class NewsApiController extends Controller<NewsData> {
           );
         }
 
-        console.log("Raw data from database:", data);
+        console.log("DEBUG: Raw data from database:", data);
+        console.log("DEBUG: Data length:", data?.length);
 
         // Check if data exists and is an array
         if (!data || !Array.isArray(data)) {
@@ -431,7 +558,21 @@ export class NewsApiController extends Controller<NewsData> {
           return ResponseService.success(
             [],
             200,
-            undefined,
+            {
+              pagination: {
+                total: totalCount,
+                limit: limit,
+                offset: offset,
+                page: page || Math.floor(offset / limit) + 1,
+                totalPages: Math.ceil(totalCount / limit),
+                hasNext: offset + limit < totalCount,
+                hasPrevious: offset > 0
+              },
+              filters: {
+                category_id: categoryId,
+                search: searchTerm
+              }
+            },
             ResponseType.API,
           );
         }
@@ -451,10 +592,25 @@ export class NewsApiController extends Controller<NewsData> {
         // Filter out null values
         const validEnrichedData = enrichedData.filter(item => item !== null);
 
+        // Return data with pagination metadata
         return ResponseService.success(
           validEnrichedData,
           200,
-          undefined,
+          {
+            pagination: {
+              total: totalCount,
+              limit: limit,
+              offset: offset,
+              page: page || Math.floor(offset / limit) + 1,
+              totalPages: Math.ceil(totalCount / limit),
+              hasNext: offset + limit < totalCount,
+              hasPrevious: offset > 0
+            },
+            filters: {
+              category_id: categoryId,
+              search: searchTerm
+            }
+          },
           ResponseType.API,
         );
       });

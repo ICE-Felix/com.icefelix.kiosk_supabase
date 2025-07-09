@@ -157,6 +157,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Previous Versions]
 
 ### Added
+=======
+- **News API Enhancement** - Complete filtering, pagination, and search functionality
+  - Category filtering by `category_id` parameter for news by category
+  - Full pagination support with `limit`, `offset`, and `page` parameters
+  - Text search across `title`, `keywords`, and `body` fields with `search` parameter
+  - Combined filters support (category + search + pagination)
+  - Comprehensive parameter validation (limit 1-100, offset ≥0, page ≥1)
+  - Enhanced response metadata with pagination info and applied filters
+  - Extensive debug logging for troubleshooting and development
+- **News API Test Suite** - Comprehensive bash test script with 18 test cases
+  - Basic GET operations and single item retrieval
+  - Pagination testing (both page-based and offset-based)
+  - Search functionality across multiple fields
+  - Category filtering validation
+  - Combined filters testing
+  - CRUD operations (POST, PUT, DELETE)
+  - Error handling and edge case validation
+  - Invalid parameters and unsupported methods testing
+  
 - **Locale API Enhancement** - Complete CRUD operations implementation for locale management
   - Proper 404 error handling for not found resources with PGRST116 error code detection
   - Resource existence validation for PUT and DELETE operations before attempting modifications
@@ -164,12 +183,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Improved error messaging consistency across all operations
 
 ### Fixed
+- **News API Response Structure** - Fixed redundant `data.data` nesting in API responses
+  - Removed double nesting where news items were wrapped in `{ data: { data: [...] } }`
+  - Restructured response to match other APIs: `{ success: true, data: [...], meta: {...} }`
+  - Moved pagination and filters metadata to `meta` field using ResponseService properly
+  - Consistent response structure across all API endpoints
+  - Fixed ResponseService.success() usage to prevent redundant data wrapping
 - **Locale API Controller** - Fixed route configuration from "blank" to "locale" in RouteService
 - **Error Handling** - Enhanced GET operation with proper not found response (404 status)
 - **Data Validation** - Added existence checks before PUT and DELETE operations to prevent operations on non-existent resources
 - **Console Logging** - Fixed log messages from "locale" to "locales" for consistency
 - **Delete Operation** - Replaced mock delete response with actual soft delete implementation
 - **Code Quality** - Improved indentation and removed debug logging statements
+
+### Technical Details - News API
+- **Filtering Implementation**: Added category filtering using `news_categories_id` field with proper UUID validation
+- **Pagination System**: Implemented dual pagination approach supporting both offset-based and page-based navigation
+- **Search Functionality**: Multi-field text search using PostgreSQL `ilike` operator with OR conditions across title, keywords, and body
+- **Parameter Validation**: Comprehensive validation with proper limits (1-100 for limit, ≥0 for offset, ≥1 for page)
+- **Response Structure**: Clean response format with direct data access and metadata separation
+- **Query Optimization**: Efficient counting with `count: "exact"` option and proper range queries
+- **Error Handling**: Fallback mechanisms for search failures and comprehensive debug logging
+- **Database Integration**: Uses Supabase PostgREST syntax for filtering, pagination, and text search
 
 ### Technical Details - Locale API
 - Implemented proper PGRST116 error code handling for PostgreSQL "not found" responses
@@ -261,6 +296,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Integrated with shared services (ResponseService, AuthenticationService, ErrorsService)
 - Proper error codes and HTTP status management
 - Database queries with proper filtering for soft-deleted records
+
+### Files Modified
+- `supabase/functions/news/controllers/NewsApiController.ts` - Enhanced with filtering, pagination, and search functionality
+- `news_postman.json` - Updated Postman collection with comprehensive test cases
+- `test_news_api.sh` - Created comprehensive test suite for news API validation
 
 ### Database Schema
 - Created `public.notifications` table for global notification management
