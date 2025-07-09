@@ -2,6 +2,7 @@ import { ResponseService } from "../../_shared/services/ResponseService.ts";
 import { ResponseType } from "../../_shared/services/ErrorsService.ts";
 import { Controller } from "../../_shared/controllers/Controller.ts";
 import { AuthenticationService } from "../../_shared/services/AuthenticationService.ts";
+import { SupabaseClient } from "../../_shared/supabase/supabaseClient.ts";
 
 // Define venues data interface matching the database table
 interface VenuesData {
@@ -15,8 +16,19 @@ interface VenuesData {
   city?: string;
   address?: string;
   is_active?: boolean;
-  is_online?: boolean;
+  image_id?: string;
+  // Additional fields for file uploads
+  image_file?: File | Blob;
+  image_base64?: string;
   [key: string]: unknown;
+}
+// Interface for the enriched response data
+interface VenuesDataData extends VenuesData {
+  news_category_title?: string;
+  partner_company_name?: string;
+  locale_label?: string;
+  image_url?: string;
+  image_error?: string;
 }
 
 // Define interface for contact data
@@ -127,6 +139,10 @@ export class VenuesApiController extends Controller<VenuesData> {
       }
     }
 
+    if (data.image_id !== undefined && data.image_id !== null && typeof data.image_id !== "string") {
+      errors.push("image_id must be a valid UUID");
+    }
+
     // Validate boolean fields if provided
     if (data.is_active !== undefined) {
       if (typeof data.is_active !== "boolean" && 
@@ -141,22 +157,6 @@ export class VenuesApiController extends Controller<VenuesData> {
                  data.is_active !== 1 && 
                  data.is_active !== 0) {
         errors.push("is_active number value must be 1 or 0");
-      }
-    }
-
-    if (data.is_online !== undefined) {
-      if (typeof data.is_online !== "boolean" && 
-          typeof data.is_online !== "string" && 
-          typeof data.is_online !== "number") {
-        errors.push("is_online must be a boolean, string ('1'/'0'), or number (1/0)");
-      } else if (typeof data.is_online === "string" && 
-                 data.is_online !== "1" && 
-                 data.is_online !== "0") {
-        errors.push("is_online string value must be '1' or '0'");
-      } else if (typeof data.is_online === "number" && 
-                 data.is_online !== 1 && 
-                 data.is_online !== 0) {
-        errors.push("is_online number value must be 1 or 0");
       }
     }
 
@@ -227,6 +227,10 @@ export class VenuesApiController extends Controller<VenuesData> {
         errors.push("region_id must be a valid UUID");
       }
     }
+    
+    if (data.image_id !== undefined && data.image_id !== null && typeof data.image_id !== "string") {
+      errors.push("image_id must be a valid UUID");
+    }
 
     // Validate boolean fields if present
     if (data.is_active !== undefined) {
@@ -242,22 +246,6 @@ export class VenuesApiController extends Controller<VenuesData> {
                  data.is_active !== 1 && 
                  data.is_active !== 0) {
         errors.push("is_active number value must be 1 or 0");
-      }
-    }
-
-    if (data.is_online !== undefined) {
-      if (typeof data.is_online !== "boolean" && 
-          typeof data.is_online !== "string" && 
-          typeof data.is_online !== "number") {
-        errors.push("is_online must be a boolean, string ('1'/'0'), or number (1/0)");
-      } else if (typeof data.is_online === "string" && 
-                 data.is_online !== "1" && 
-                 data.is_online !== "0") {
-        errors.push("is_online string value must be '1' or '0'");
-      } else if (typeof data.is_online === "number" && 
-                 data.is_online !== 1 && 
-                 data.is_online !== 0) {
-        errors.push("is_online number value must be 1 or 0");
       }
     }
 
@@ -291,6 +279,187 @@ export class VenuesApiController extends Controller<VenuesData> {
     if (typeof value === "number") return value === 1;
     return false;
   }
+
+  // Helper method to upload image to storage
+  private async uploadImage(
+    client: SupabaseClient,
+    imageData: File | Blob | string,
+    fileName: string
+  ): Promise<{ path: string; url: string; id?: string } | null> {
+    try {
+      console.log("uploadImage: Starting upload, fileName:", fileName);
+      let fileData: File | Blob;
+      
+      if (typeof imageData === 'string') {
+        // Handle base64 data
+        console.log("uploadImage: Processing base64 data");
+        const base64Data = imageData.replace(/^data:image\/[a-z]+;base64,/, '');
+        const bytes = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0));
+        fileData = new Blob([bytes], { type: 'image/jpeg' });
+      } else {
+        console.log("uploadImage: Processing file/blob data");
+        fileData = imageData;
+      }
+
+      const uploadFileName = `${Date.now()}-${fileName}`;
+      console.log("uploadImage: Uploading with filename:", uploadFileName);
+
+      // Upload to storage
+      const { data: uploadData, error: uploadError } = await client.storage
+        .from('venues-images')
+        .upload(uploadFileName, fileData);
+
+      if (uploadError) {
+        console.error("Storage upload error:", uploadError);
+        return null;
+      }
+
+      console.log("uploadImage: Upload successful, data:", uploadData);
+
+      // Get public URL
+      const { data: urlData } = client.storage
+        .from('venues-images')
+        .getPublicUrl(uploadData.path);
+
+      console.log("uploadImage: Public URL data:", urlData);
+
+      // The upload response already includes the UUID we need!
+      const storageId = (uploadData as any).id;
+      console.log("uploadImage: Storage ID from upload response:", storageId);
+
+      const result = {
+        path: uploadData.path,
+        url: urlData.publicUrl,
+        id: storageId
+      };
+
+      console.log("uploadImage: Returning result:", result);
+      return result;
+    } catch (error) {
+      console.error("Error uploading image:", error);
+      return null;
+    }
+  }
+
+   // Helper method to get related data separately
+   private async getRelatedData(client: SupabaseClient, venueItem: any): Promise<any> {
+    if (!venueItem) {
+      return { venue_category: null, contact: null, country: null, region: null, image_id: null };
+    }
+
+    const promises = [];
+
+    // Get category data
+    if (venueItem.venue_category_id) {
+      promises.push(
+        client
+          .from('venue_categories')
+          .select('id, name')
+          .eq('id', venueItem.venue_category_id)
+          .single()
+          .then(({ data, error }) => ({ venue_category: error ? null : data }))
+      );
+    } else {
+      promises.push(Promise.resolve({ venue_category: null }));
+    }
+
+    // Get contact data
+    if (venueItem.contact_id) {
+      promises.push(
+        client
+          .from('contacts')
+          .select('id, first_name, last_name, phone_no, email')
+          .eq('id', venueItem.contact_id)    
+          .single()
+          .then(({ data, error }) => ({ contact: error ? null : data }))
+      );
+    } else {
+      promises.push(Promise.resolve({ contact: null }));
+    }
+
+    // Get country data
+    if (venueItem.country_id) {
+      promises.push(
+        client
+          .from('countries')
+          .select('id, name')
+          .eq('id', venueItem.country_id)
+          .single()
+          .then(({ data, error }) => ({ country: error ? null : data }))
+      );
+    } else {
+      promises.push(Promise.resolve({ country: null }));
+    }
+
+    // Get region data
+    if (venueItem.region_id) {
+      promises.push(
+        client
+          .from('regions')
+          .select('id, name')
+          .eq('id', venueItem.region_id)
+          .single()
+          .then(({ data, error }) => ({ region: error ? null : data }))
+      );
+    } else {
+      promises.push(Promise.resolve({ region: null }));
+    }
+
+    // Get image data from storage
+    if (venueItem.image_id) {
+      promises.push(
+        (async () => {
+          try {
+            // Try to access storage.objects table using correct schema
+            const adminClient = SupabaseAdmin.initialize();
+            const { data, error } = await adminClient
+              .schema('storage')
+              .from('objects')
+              .select('id, name, metadata')
+              .eq('id', venueItem.image_id)
+              .single();
+            
+            if (error) {
+              console.error("getRelatedData: Error querying storage objects:", error);
+              // Try to list files in the bucket to find the one with matching ID
+              const { data: files, error: listError } = await adminClient.storage
+                .from('venues-images')
+                .list('', {
+                  limit: 1000,
+                  offset: 0
+                });
+              
+              if (!listError && files) {
+                // Find file where the metadata contains our UUID or the filename contains our UUID
+                const matchingFile = files.find(file => {
+                  return file.id === venueItem.image_id || 
+                         file.name.includes(venueItem.image_id);
+                });
+                
+                if (matchingFile) {
+                  return { image_id: matchingFile };
+                }
+              }
+              
+              console.log("getRelatedData: Could not find file for UUID:", venueItem.image_id);
+              return { image_id: null, image_error: "Image file not found" };
+            }
+            
+            return { image_id: data };
+          } catch (err) {
+            console.error("getRelatedData: Exception querying storage:", err);
+            return { image_id: null, image_error: err instanceof Error ? err.message : String(err) };
+          }
+        })()
+      );
+    } else {
+      promises.push(Promise.resolve({ image_id: null }));
+    }
+
+    const results = await Promise.all(promises);
+    return Object.assign({}, ...results);
+  }
+
 
   // Core API methods
   override async get(id?: string, _req?: Request): Promise<Response> {

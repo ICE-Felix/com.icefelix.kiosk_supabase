@@ -263,7 +263,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"type\": \"parking\",\n  \"value\": \"free\"\n}",
+									"raw": "{\n  \"type\": \"Facilitati\",\n  \"value\": \"Permite animale de companie\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -317,7 +317,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"type\": \"parking\",\n  \"value\": \"paid\"\n}",
+									"raw": "{\n  \"type\": \"Facilitati\",\n  \"value\": \"Bucatarie proprie\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -637,7 +637,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"type\": \"wifi\",\n  \"value\": \"high-speed\"\n}",
+									"raw": "{\n  \"type\": \"Varsta\",\n  \"value\": \"0-3\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"

@@ -588,7 +588,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"name\": \"Texas\",\n  \"country_id\": \"{{country_uuid}}\"\n}",
+									"raw": "{\n  \"name\": \"Bucuresti\",\n  \"country_id\": \"{{country_uuid}}\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -637,7 +637,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"name\": \"State of Texas\",\n  \"country_id\": \"{{country_uuid}}\"\n}",
+									"raw": "{\n  \"name\": \"Bucharest\",\n  \"country_id\": \"{{country_uuid}}\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"

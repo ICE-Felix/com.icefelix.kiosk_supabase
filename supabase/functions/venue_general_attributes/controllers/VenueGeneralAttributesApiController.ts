@@ -59,24 +59,6 @@ export class VenueGeneralAttributesApiController extends Controller<VenueGeneral
     };
   }
 
-  // Validation method for country data
-  private validateCountriesData(data: { name?: unknown; code?: unknown }): { isValid: boolean; errors: string[] } {
-    const errors: string[] = [];
-
-    if (!data.name || typeof data.name !== "string" || data.name.trim() === "") {
-      errors.push("name is required and must be a non-empty string");
-    }
-
-    if (!data.code || typeof data.code !== "string" || data.code.trim() === "") {
-      errors.push("code is required and must be a non-empty string");
-    }
-
-    return {
-      isValid: errors.length === 0,
-      errors,
-    };
-  }
-
   // Core API methods
   override async get(id?: string, _req?: Request): Promise<Response> {
     this.logAction("VenueGeneralAttributesAPI GET", { id });

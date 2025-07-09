@@ -38,10 +38,6 @@ export class RegionsApiController extends Controller<RegionsData> {
       errors.push("name is required and must be a non-empty string");
     }
 
-    if (!data.country_id || typeof data.country_id !== "string" || data.country_id.trim() === "") {
-      errors.push("country_id is required and must be a non-empty string");
-    }
-
     // Validate country_id if provided
     if (
       data.country_id && typeof data.country_id === "string"
@@ -67,10 +63,11 @@ export class RegionsApiController extends Controller<RegionsData> {
       }
     }
 
-    if (data.country_id !== undefined) {
-      if (!data.country_id || typeof data.country_id !== "string" || data.country_id.trim() === "") {
-        errors.push("country_id must be a non-empty string if provided");
-      }
+    // Validate country_id if present
+    if (data.country_id !== undefined && data.country_id !== null) {
+        if (typeof data.country_id === "string" && !this.isValidUUID(data.country_id)) {
+          errors.push("country_id must be a valid UUID");
+        }
     }
 
     return {
