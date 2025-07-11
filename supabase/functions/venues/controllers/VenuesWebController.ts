@@ -13,8 +13,8 @@ interface VenuesResourceData {
   region_id?: string;
   city?: string;
   address?: string;
-  is_active?: boolean;
-  is_online?: boolean;
+  //is_active?: boolean;
+  //is_online?: boolean;
   [key: string]: unknown;
 }
 
