@@ -18,11 +18,30 @@ interface VenuesData {
   address?: string;
   is_active?: boolean | string | number;
   image_id?: string;
+  business_hours?: BusinessHours | string | null;
   // Additional fields for file uploads
   image_file?: File | Blob;
   image_base64?: string;
   [key: string]: unknown;
 }
+
+// Define business hours structure
+interface DaySchedule {
+  enabled: boolean;
+  open: string;
+  close: string;
+}
+
+interface BusinessHours {
+  monday: DaySchedule;
+  tuesday: DaySchedule;
+  wednesday: DaySchedule;
+  thursday: DaySchedule;
+  friday: DaySchedule;
+  saturday: DaySchedule;
+  sunday: DaySchedule;
+}
+
 // Interface for the enriched response data
 interface VenueResponseData extends VenuesData {
   venue_category_title?: string;
@@ -52,6 +71,117 @@ export class VenuesApiController extends Controller<VenuesData> {
       return value === 1;
     }
     return false;
+  }
+
+  // Time format validation helper (HH:MM format)
+  private isValidTimeFormat(time: string): boolean {
+    const timeRegex = /^([01]?[0-9]|2[0-3]):[0-5][0-9]$/;
+    return timeRegex.test(time);
+  }
+
+  // Validate business hours structure
+  private validateBusinessHours(businessHours: any): { isValid: boolean; errors: string[] } {
+    const errors: string[] = [];
+    
+    if (!businessHours) {
+      return { isValid: true, errors: [] }; // Business hours is optional
+    }
+
+    // If it's a string, try to parse it as JSON
+    let parsedBusinessHours: any;
+    if (typeof businessHours === "string") {
+      try {
+        parsedBusinessHours = JSON.parse(businessHours);
+      } catch (e) {
+        errors.push("business_hours must be valid JSON string");
+        return { isValid: false, errors };
+      }
+    } else {
+      parsedBusinessHours = businessHours;
+    }
+
+    // Check if it's an object
+    if (typeof parsedBusinessHours !== "object" || parsedBusinessHours === null) {
+      errors.push("business_hours must be an object");
+      return { isValid: false, errors };
+    }
+
+    // Valid day names
+    const validDays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+    
+    // Check that all required days are present
+    for (const day of validDays) {
+      if (!parsedBusinessHours[day]) {
+        errors.push(`business_hours must include '${day}' schedule`);
+        continue;
+      }
+
+      const daySchedule = parsedBusinessHours[day];
+      
+      // Validate day schedule structure
+      if (typeof daySchedule !== "object" || daySchedule === null) {
+        errors.push(`business_hours.${day} must be an object`);
+        continue;
+      }
+
+      // Check required fields
+      if (typeof daySchedule.enabled !== "boolean") {
+        errors.push(`business_hours.${day}.enabled must be a boolean`);
+      }
+
+      if (typeof daySchedule.open !== "string" || !this.isValidTimeFormat(daySchedule.open)) {
+        errors.push(`business_hours.${day}.open must be a valid time format (HH:MM)`);
+      }
+
+      if (typeof daySchedule.close !== "string" || !this.isValidTimeFormat(daySchedule.close)) {
+        errors.push(`business_hours.${day}.close must be a valid time format (HH:MM)`);
+      }
+
+      // Validate that close time is after open time (if both are valid)
+      if (daySchedule.enabled && this.isValidTimeFormat(daySchedule.open) && this.isValidTimeFormat(daySchedule.close)) {
+        const openTime = daySchedule.open.split(":").map(Number);
+        const closeTime = daySchedule.close.split(":").map(Number);
+        const openMinutes = openTime[0] * 60 + openTime[1];
+        const closeMinutes = closeTime[0] * 60 + closeTime[1];
+        
+        if (openMinutes >= closeMinutes) {
+          errors.push(`business_hours.${day}.close must be after open time`);
+        }
+      }
+    }
+
+    // Check for any extra properties
+    for (const key in parsedBusinessHours) {
+      if (!validDays.includes(key)) {
+        errors.push(`business_hours contains invalid day: '${key}'. Valid days are: ${validDays.join(", ")}`);
+      }
+    }
+
+    return { isValid: errors.length === 0, errors };
+  }
+
+  // Convert business hours to proper format for database storage
+  private processBusinessHours(businessHours: any): string | null {
+    if (!businessHours) {
+      return null;
+    }
+
+    // If it's already a string, validate and return
+    if (typeof businessHours === "string") {
+      const validation = this.validateBusinessHours(businessHours);
+      if (!validation.isValid) {
+        throw new Error(`Invalid business hours: ${validation.errors.join(", ")}`);
+      }
+      return businessHours;
+    }
+
+    // If it's an object, validate and convert to JSON string
+    const validation = this.validateBusinessHours(businessHours);
+    if (!validation.isValid) {
+      throw new Error(`Invalid business hours: ${validation.errors.join(", ")}`);
+    }
+
+    return JSON.stringify(businessHours);
   }
 
   // Validation method
@@ -136,6 +266,14 @@ export class VenuesApiController extends Controller<VenuesData> {
                  data.is_active !== 1 && 
                  data.is_active !== 0) {
         errors.push("is_active number value must be 1 or 0");
+      }
+    }
+
+    // Validate business hours if provided
+    if (data.business_hours !== undefined) {
+      const businessHoursValidation = this.validateBusinessHours(data.business_hours);
+      if (!businessHoursValidation.isValid) {
+        errors.push(...businessHoursValidation.errors);
       }
     }
 
@@ -227,6 +365,14 @@ export class VenuesApiController extends Controller<VenuesData> {
                  data.is_active !== 1 && 
                  data.is_active !== 0) {
         errors.push("is_active number value must be 1 or 0");
+      }
+    }
+
+    // Validate business hours if provided
+    if (data.business_hours !== undefined) {
+      const businessHoursValidation = this.validateBusinessHours(data.business_hours);
+      if (!businessHoursValidation.isValid) {
+        errors.push(...businessHoursValidation.errors);
       }
     }
     
@@ -879,6 +1025,21 @@ export class VenuesApiController extends Controller<VenuesData> {
       venueData.image_id = data.image_id;
     }
 
+    // Add business hours if provided
+    if (data.business_hours !== undefined) {
+      try {
+        venueData.business_hours = this.processBusinessHours(data.business_hours);
+      } catch (error) {
+        return Promise.resolve(ResponseService.error(
+          "Business hours validation failed",
+          "VALIDATION_ERROR",
+          400,
+          { error: error.message },
+          ResponseType.API,
+        ));
+      }
+    }
+
     // If an image was uploaded, store its UUID in image_featured_id
     if (imageStorageId) {
       venueData.image_id = imageStorageId;
@@ -1001,6 +1162,21 @@ export class VenuesApiController extends Controller<VenuesData> {
       venueData.image_id = data.image_id;
     }
 
+    // Add business hours if provided
+    if (data.business_hours !== undefined) {
+      try {
+        venueData.business_hours = this.processBusinessHours(data.business_hours);
+      } catch (error) {
+        return Promise.resolve(ResponseService.error(
+          "Business hours validation failed",
+          "VALIDATION_ERROR",
+          400,
+          { error: error.message },
+          ResponseType.API,
+        ));
+      }
+    }
+
     // If an image was uploaded, store its UUID in image_featured_id
     if (imageStorageId) {
       venueData.image_id = imageStorageId;
@@ -1037,7 +1213,7 @@ export class VenuesApiController extends Controller<VenuesData> {
         );
       });
   }
-  
+
   override async delete(id: string, _req?: Request): Promise<Response> {
     this.logAction("VenuesAPI DELETE", { id });
 
@@ -1073,4 +1249,4 @@ export class VenuesApiController extends Controller<VenuesData> {
         );
       });
   }
-} 
+}
