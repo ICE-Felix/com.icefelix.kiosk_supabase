@@ -16,7 +16,7 @@ interface VenuesData {
   region_id?: string;
   city?: string;
   address?: string;
-  is_active?: boolean;
+  is_active?: boolean | string | number;
   image_id?: string;
   // Additional fields for file uploads
   image_file?: File | Blob;
@@ -38,6 +38,20 @@ export class VenuesApiController extends Controller<VenuesData> {
   private isValidUUID(uuid: string): boolean {
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     return uuidRegex.test(uuid);
+  }
+
+  // Boolean conversion helper for is_active field
+  private convertBooleanValue(value: any): boolean {
+    if (typeof value === "boolean") {
+      return value;
+    }
+    if (typeof value === "string") {
+      return value === "1" || value.toLowerCase() === "true";
+    }
+    if (typeof value === "number") {
+      return value === 1;
+    }
+    return false;
   }
 
   // Validation method
@@ -111,11 +125,13 @@ export class VenuesApiController extends Controller<VenuesData> {
       if (typeof data.is_active !== "boolean" && 
           typeof data.is_active !== "string" && 
           typeof data.is_active !== "number") {
-        errors.push("is_active must be a boolean, string ('1'/'0'), or number (1/0)");
+        errors.push("is_active must be a boolean, string ('1'/'0'/'true'/'false'), or number (1/0)");
       } else if (typeof data.is_active === "string" && 
                  data.is_active !== "1" && 
-                 data.is_active !== "0") {
-        errors.push("is_active string value must be '1' or '0'");
+                 data.is_active !== "0" &&
+                 data.is_active.toLowerCase() !== "true" &&
+                 data.is_active.toLowerCase() !== "false") {
+        errors.push("is_active string value must be '1', '0', 'true', or 'false'");
       } else if (typeof data.is_active === "number" && 
                  data.is_active !== 1 && 
                  data.is_active !== 0) {
@@ -200,11 +216,13 @@ export class VenuesApiController extends Controller<VenuesData> {
       if (typeof data.is_active !== "boolean" && 
           typeof data.is_active !== "string" && 
           typeof data.is_active !== "number") {
-        errors.push("is_active must be a boolean, string ('1'/'0'), or number (1/0)");
+        errors.push("is_active must be a boolean, string ('1'/'0'/'true'/'false'), or number (1/0)");
       } else if (typeof data.is_active === "string" && 
                  data.is_active !== "1" && 
-                 data.is_active !== "0") {
-        errors.push("is_active string value must be '1' or '0'");
+                 data.is_active !== "0" &&
+                 data.is_active.toLowerCase() !== "true" &&
+                 data.is_active.toLowerCase() !== "false") {
+        errors.push("is_active string value must be '1', '0', 'true', or 'false'");
       } else if (typeof data.is_active === "number" && 
                  data.is_active !== 1 && 
                  data.is_active !== 0) {
@@ -853,15 +871,10 @@ export class VenuesApiController extends Controller<VenuesData> {
       venueData.region_id = data.region_id || null;
     }
 
-    /*
     // Add boolean fields if provided
     if (data.is_active !== undefined) {
       venueData.is_active = this.convertBooleanValue(data.is_active);
     }
-    if (data.is_online !== undefined) {
-      venueData.is_online = this.convertBooleanValue(data.is_online);
-    }
-    */
     if (data.image_id !== undefined) {
       venueData.image_id = data.image_id;
     }
@@ -979,14 +992,10 @@ export class VenuesApiController extends Controller<VenuesData> {
       venueData.region_id = data.region_id || null;
     }
 
-    /*
     // Add boolean fields if provided
     if (data.is_active !== undefined) {
       venueData.is_active = this.convertBooleanValue(data.is_active);
     }
-    if (data.is_online !== undefined) {
-      venueData.is_online = this.convertBooleanValue(data.is_online);
-    }*/
 
     if (data.image_id !== undefined) {
       venueData.image_id = data.image_id;
