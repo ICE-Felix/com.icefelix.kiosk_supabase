@@ -18,6 +18,7 @@ interface VenuesData {
   address?: string;
   is_active?: boolean | string | number;
   image_id?: string;
+  gallery_id?: string;
   business_hours?: BusinessHours | string | null;
   // Additional fields for file uploads
   image_file?: File | Blob;
@@ -50,6 +51,18 @@ interface VenueResponseData extends VenuesData {
   region_name?: string;
   image_url?: string;
   image_error?: string;
+  gallery_info?: {
+    gallery_id: string;
+    total_images: number;
+    primary_image_url?: string;
+    images?: Array<{
+      id: string;
+      url: string;
+      file_name: string;
+      is_primary: boolean;
+      display_order: number;
+    }>;
+  };
 }
 
 export class VenuesApiController extends Controller<VenuesData> {
@@ -250,6 +263,12 @@ export class VenuesApiController extends Controller<VenuesData> {
       errors.push("image_id must be a valid UUID");
     }
 
+    if (data.gallery_id !== undefined && data.gallery_id !== null) {
+      if (typeof data.gallery_id === "string" && !this.isValidUUID(data.gallery_id)) {
+        errors.push("gallery_id must be a valid UUID");
+      }
+    }
+
     // Validate boolean fields if provided
     if (data.is_active !== undefined) {
       if (typeof data.is_active !== "boolean" && 
@@ -347,6 +366,12 @@ export class VenuesApiController extends Controller<VenuesData> {
     
     if (data.image_id !== undefined && data.image_id !== null && typeof data.image_id !== "string") {
       errors.push("image_id must be a valid UUID");
+    }
+
+    if (data.gallery_id !== undefined && data.gallery_id !== null) {
+      if (typeof data.gallery_id === "string" && !this.isValidUUID(data.gallery_id)) {
+        errors.push("gallery_id must be a valid UUID");
+      }
     }
     
     // Validate boolean fields if present
@@ -1024,6 +1049,9 @@ export class VenuesApiController extends Controller<VenuesData> {
     if (data.image_id !== undefined) {
       venueData.image_id = data.image_id;
     }
+    if (data.gallery_id !== undefined) {
+      venueData.gallery_id = data.gallery_id;
+    }
 
     // Add business hours if provided
     if (data.business_hours !== undefined) {
@@ -1160,6 +1188,9 @@ export class VenuesApiController extends Controller<VenuesData> {
 
     if (data.image_id !== undefined) {
       venueData.image_id = data.image_id;
+    }
+    if (data.gallery_id !== undefined) {
+      venueData.gallery_id = data.gallery_id;
     }
 
     // Add business hours if provided
