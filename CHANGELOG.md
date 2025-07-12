@@ -8,6 +8,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Venue Categories Hierarchical Support** - Complete hierarchical filtering and display functionality
+  - Enhanced parent-child relationship support with `parent_id` parameter filtering
+  - Added `parent_id=is.null` support for querying top-level categories (WHERE parent_id IS NULL)
+  - Added `parent_id=eq.{uuid}` and direct UUID format support for subcategory querying
+  - Implemented `hierarchy=true` parameter for full nested structure responses with children arrays
+  - Added comprehensive boolean conversion supporting multiple input formats (boolean, "1"/"0", 1/0)
+  - Enhanced pagination support with `limit`, `offset`, and `page` parameters
+  - Added search functionality across category names with case-insensitive matching
+  - Implemented hierarchical data building with recursive parent-child relationships
+  - Added response metadata including pagination info, filters, and hierarchy indicators
+  - Created flattened hierarchy display option for indented list views
+- **Venues Hierarchical Category Filtering** - Advanced filtering system for venue-category relationships
+  - Implemented `include_subcategories` parameter (defaults to `true` for intuitive UX)
+  - Added recursive subcategory lookup functionality using `getAllSubcategoryIds()` method
+  - Enhanced filtering logic to include parent category + all descendant categories
+  - Implemented efficient SQL filtering using `IN` operator for hierarchical queries
+  - Added comprehensive debug logging for troubleshooting filtering operations
+  - Created response metadata showing applied filters and subcategory inclusion status
+  - Fixed "Error loading subcategories" issue by ensuring venues from child categories appear when parent is selected
+- **Enhanced API Documentation** - Comprehensive guides and examples
+  - Created detailed hierarchical API usage examples with React implementation patterns
+  - Added troubleshooting guides for common hierarchical filtering issues
+  - Documented expected response structures for both flat and nested category data
+  - Created comprehensive test scripts for validating hierarchical functionality
 - **Venues API** - Complete CRUD operations for venue management
   - Full venue management with comprehensive field support
   - Location data handling (latitude, longitude, city, address)
@@ -41,6 +65,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Web interface testing** with HTML Accept headers
 
 ### Fixed
+- **Venues API Type Annotations** - Resolved Supabase client type compatibility issues
+  - Fixed missing `SupabaseAdmin` import causing runtime errors in image upload functionality
+  - Resolved type annotation conflicts between custom `SupabaseClient` and global `SupabaseClient` types
+  - Fixed Promise.all array typing issues in `getRelatedData()` method
+  - Corrected async/await usage in `.then()` callback functions for proper data enrichment
+  - Fixed variable type declarations for `imageStoragePath` and `imageStorageId` to handle undefined values
+- **Frontend API Endpoint Mismatch** - Identified critical endpoint routing issue
+  - Discovered frontend calling `/api/subcategories/venue_categories` instead of `/functions/v1/venue_categories`
+  - Root cause of "Error loading subcategories" was incorrect API endpoint paths
+  - Frontend expecting different API structure than implemented Supabase Edge Functions
+- **Venue Categories Boolean Conversion** - Enhanced field validation and type handling
+  - Implemented flexible boolean conversion for `active` field supporting multiple input formats
+  - Added `convertBooleanValue()` helper method for consistent boolean handling
+  - Fixed validation to accept boolean, string ("1"/"0"), and number (1/0) inputs
+  - Enhanced error messages for invalid boolean values with specific format requirements
 - **VenueGeneralAttributesApiController** - Resolved missing validation method error
   - Fixed `validateVenueGeneralAttributesDataForUpdate` method not found on line 159
   - Added proper partial update validation for `type` and `value` fields
@@ -70,6 +109,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Improved test data with realistic venue examples
   - Enhanced relationship testing with foreign key support
   - Added comprehensive error scenario testing
+
+### Technical Details - Venue Categories Hierarchical Support
+- **Hierarchical Query Implementation**: Advanced parent-child relationship handling
+  - `buildHierarchicalData()` method for recursive category tree construction
+  - `flattenHierarchy()` method for indented flat list display
+  - Efficient category mapping using `Map<string, VenueCategoryResponseData>` for O(1) lookups
+  - Recursive level calculation and `has_children` flag setting
+  - Sorting children recursively by name for consistent ordering
+- **Parameter Processing**: Flexible input format support
+  - PostgREST format: `parent_id=eq.{uuid}` for direct API compatibility
+  - Direct UUID format: `parent_id={uuid}` for simplified usage
+  - Special null handling: `parent_id=is.null` for top-level categories
+  - Boolean parameter parsing: `hierarchy=true` or `hierarchy=1` for nested responses
+- **Response Structure Enhancement**: Rich metadata and hierarchy indicators
+  - Added `children[]` array for nested category structures
+  - Added `level` field indicating depth in hierarchy (0 = root, 1 = child, etc.)
+  - Added `has_children` boolean flag for UI expansion logic
+  - Enhanced pagination metadata with total counts and navigation info
+  - Filter information showing applied parameters and hierarchy status
+
+### Technical Details - Venues Hierarchical Filtering
+- **Recursive Subcategory Lookup**: Efficient hierarchical category resolution
+  - `getAllSubcategoryIds()` method with recursive descendant discovery
+  - Single database query to fetch all categories for hierarchy building
+  - `getAllDescendants()` recursive function for complete category tree traversal
+  - Optimized SQL queries using `IN` operator instead of multiple `OR` conditions
+- **Filtering Logic Enhancement**: Smart category inclusion system
+  - Default `include_subcategories=true` for intuitive user experience
+  - Fallback to exact matching when `include_subcategories=false` or `include_subcategories=0`
+  - Dynamic category ID array construction: `[parent_id, child1_id, child2_id, ...]`
+  - Conditional query building: single `eq` for exact match, `in` for hierarchical
+- **Debug Logging System**: Comprehensive troubleshooting support
+  - Parameter parsing debug logs showing raw and processed values
+  - Subcategory discovery logs with parent and found child IDs
+  - SQL query construction logs showing final filter arrays
+  - Performance tracking with query execution details
+- **Response Metadata**: Enhanced filtering transparency
+  - `include_subcategories` flag showing applied filtering mode
+  - `venue_category_id` showing the root category being filtered
+  - Debug information for troubleshooting hierarchical queries
+
+### Technical Details - API Endpoint Architecture
+- **Supabase Edge Functions**: Serverless function implementation at `/functions/v1/` endpoints
+  - `venue_categories` endpoint with hierarchical parameter support
+  - `venues` endpoint with advanced category filtering capabilities
+  - Proper authentication integration via `AuthenticationService`
+  - Consistent error handling and response formatting
+- **Frontend Integration Discovery**: API endpoint routing analysis
+  - Frontend expecting traditional REST API at `/api/subcategories/` paths
+  - Supabase implementation using Edge Functions at `/functions/v1/` paths
+  - Identified need for endpoint mapping or frontend updates
+  - Created comprehensive troubleshooting guides for endpoint verification
 
 ### Technical Details - Venues API
 - **Database Schema Integration**: Full support for venues table with all fields
@@ -129,6 +220,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `venues_postman.json` - Complete Postman collection for venues API
 
 ### Files Modified
+- `supabase/functions/venue_categories/controllers/VenueCategoriesApiController.ts`
+  - Enhanced with hierarchical filtering support (`parent_id`, `hierarchy` parameters)
+  - Added `buildHierarchicalData()` and `flattenHierarchy()` methods for tree structures
+  - Implemented `convertBooleanValue()` helper for flexible boolean field handling
+  - Added comprehensive pagination and search functionality
+  - Enhanced response metadata with filter and hierarchy information
+- `supabase/functions/venues/controllers/VenuesApiController.ts`
+  - Added `getAllSubcategoryIds()` method for recursive subcategory lookup
+  - Implemented `include_subcategories` parameter for hierarchical venue filtering
+  - Enhanced filtering logic to include parent + all descendant categories
+  - Added comprehensive debug logging for troubleshooting
+  - Fixed type annotation issues and Supabase client imports
+  - Enhanced response metadata with subcategory filtering information
 - `supabase/functions/venue_general_attributes/controllers/VenueGeneralAttributesApiController.ts`
   - Added `validateVenueGeneralAttributesDataForUpdate()` method
   - Enhanced validation consistency and error handling
