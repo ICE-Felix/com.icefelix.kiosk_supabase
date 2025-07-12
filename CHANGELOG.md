@@ -8,6 +8,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Venue Categories Hierarchical Support** - Complete hierarchical filtering and display functionality
+  - Enhanced parent-child relationship support with `parent_id` parameter filtering
+  - Added `parent_id=is.null` support for querying top-level categories (WHERE parent_id IS NULL)
+  - Added `parent_id=eq.{uuid}` and direct UUID format support for subcategory querying
+  - Implemented `hierarchy=true` parameter for full nested structure responses with children arrays
+  - Added comprehensive boolean conversion supporting multiple input formats (boolean, "1"/"0", 1/0)
+  - Enhanced pagination support with `limit`, `offset`, and `page` parameters
+  - Added search functionality across category names with case-insensitive matching
+  - Implemented hierarchical data building with recursive parent-child relationships
+  - Added response metadata including pagination info, filters, and hierarchy indicators
+  - Created flattened hierarchy display option for indented list views
+- **Venues Business Hours Management** - Comprehensive business hours scheduling system
+  - **Complete Schedule Management**: Full weekly schedule support with individual day configurations
+  - **Flexible Input Formats**: Supports both JSON object and JSON string formats for business hours
+  - **Comprehensive Validation**: Time format validation (HH:MM), business logic validation, and structure validation
+  - **Full CRUD Operations**: Create, read, update, and delete business hours with venue data
+  - **Day-by-Day Configuration**: Individual scheduling for all 7 days of the week with enable/disable options
+  - **Time Range Validation**: Ensures closing time is after opening time, supports 24-hour operations
+  - **Rich Data Structure**: Structured business hours with enabled flag, opening time, and closing time per day
+  - **Error Handling**: Detailed validation errors with specific field-level feedback
+  - **Optional Field Support**: Venues can exist without business hours (field is optional)
+  - **Database Integration**: Proper JSON storage and retrieval with automatic format conversion
+- **Venues Hierarchical Category Filtering** - Advanced filtering system for venue-category relationships
+  - Implemented `include_subcategories` parameter (defaults to `true` for intuitive UX)
+  - Added recursive subcategory lookup functionality using `getAllSubcategoryIds()` method
+  - Enhanced filtering logic to include parent category + all descendant categories
+  - Implemented efficient SQL filtering using `IN` operator for hierarchical queries
+  - Added comprehensive debug logging for troubleshooting filtering operations
+  - Created response metadata showing applied filters and subcategory inclusion status
+  - Fixed "Error loading subcategories" issue by ensuring venues from child categories appear when parent is selected
+- **Enhanced API Documentation** - Comprehensive guides and examples
+  - Created detailed hierarchical API usage examples with React implementation patterns
+  - Added troubleshooting guides for common hierarchical filtering issues
+  - Documented expected response structures for both flat and nested category data
+  - Created comprehensive test scripts for validating hierarchical functionality
 - **Venues API** - Complete CRUD operations for venue management
   - Full venue management with comprehensive field support
   - Location data handling (latitude, longitude, city, address)
@@ -41,6 +76,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Web interface testing** with HTML Accept headers
 
 ### Fixed
+- **Venues API Type Annotations** - Resolved Supabase client type compatibility issues
+  - Fixed missing `SupabaseAdmin` import causing runtime errors in image upload functionality
+  - Resolved type annotation conflicts between custom `SupabaseClient` and global `SupabaseClient` types
+  - Fixed Promise.all array typing issues in `getRelatedData()` method
+  - Corrected async/await usage in `.then()` callback functions for proper data enrichment
+  - Fixed variable type declarations for `imageStoragePath` and `imageStorageId` to handle undefined values
+- **Frontend API Endpoint Mismatch** - Identified critical endpoint routing issue
+  - Discovered frontend calling `/api/subcategories/venue_categories` instead of `/functions/v1/venue_categories`
+  - Root cause of "Error loading subcategories" was incorrect API endpoint paths
+  - Frontend expecting different API structure than implemented Supabase Edge Functions
+- **Venue Categories Boolean Conversion** - Enhanced field validation and type handling
+  - Implemented flexible boolean conversion for `active` field supporting multiple input formats
+  - Added `convertBooleanValue()` helper method for consistent boolean handling
+  - Fixed validation to accept boolean, string ("1"/"0"), and number (1/0) inputs
+  - Enhanced error messages for invalid boolean values with specific format requirements
 - **VenueGeneralAttributesApiController** - Resolved missing validation method error
   - Fixed `validateVenueGeneralAttributesDataForUpdate` method not found on line 159
   - Added proper partial update validation for `type` and `value` fields
@@ -61,15 +111,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added comprehensive relationship support (contacts, categories, countries, regions)
   - Enhanced boolean field handling with multiple input format support
   - Improved response structure with automatic related name population
+  - **Added Business Hours Support**: Extended VenuesData interface with business_hours field
+  - **Enhanced Validation Architecture**: Integrated business hours validation into create and update operations
+  - **Flexible Data Types**: Support for BusinessHours object type and JSON string formats
+  - **Database Schema Integration**: Automatic JSON conversion for business_hours field storage
 - **Validation Architecture** - Standardized validation across all APIs
   - Unified validation method patterns for create vs update operations
   - Enhanced error reporting with detailed field-specific messages
   - Improved UUID validation consistency across all controllers
+  - **Business Hours Validation**: Added comprehensive time and schedule validation methods
+  - **Multi-format Support**: Enhanced validation to handle both object and string inputs
 - **Postman Collection Structure** - Enhanced testing capabilities
   - Added comprehensive environment variable management
   - Improved test data with realistic venue examples
   - Enhanced relationship testing with foreign key support
   - Added comprehensive error scenario testing
+
+### Technical Details - Venue Categories Hierarchical Support
+- **Hierarchical Query Implementation**: Advanced parent-child relationship handling
+  - `buildHierarchicalData()` method for recursive category tree construction
+  - `flattenHierarchy()` method for indented flat list display
+  - Efficient category mapping using `Map<string, VenueCategoryResponseData>` for O(1) lookups
+  - Recursive level calculation and `has_children` flag setting
+  - Sorting children recursively by name for consistent ordering
+- **Parameter Processing**: Flexible input format support
+  - PostgREST format: `parent_id=eq.{uuid}` for direct API compatibility
+  - Direct UUID format: `parent_id={uuid}` for simplified usage
+  - Special null handling: `parent_id=is.null` for top-level categories
+  - Boolean parameter parsing: `hierarchy=true` or `hierarchy=1` for nested responses
+- **Response Structure Enhancement**: Rich metadata and hierarchy indicators
+  - Added `children[]` array for nested category structures
+  - Added `level` field indicating depth in hierarchy (0 = root, 1 = child, etc.)
+  - Added `has_children` boolean flag for UI expansion logic
+  - Enhanced pagination metadata with total counts and navigation info
+  - Filter information showing applied parameters and hierarchy status
+
+### Technical Details - Venues Hierarchical Filtering
+- **Recursive Subcategory Lookup**: Efficient hierarchical category resolution
+  - `getAllSubcategoryIds()` method with recursive descendant discovery
+  - Single database query to fetch all categories for hierarchy building
+  - `getAllDescendants()` recursive function for complete category tree traversal
+  - Optimized SQL queries using `IN` operator instead of multiple `OR` conditions
+- **Filtering Logic Enhancement**: Smart category inclusion system
+  - Default `include_subcategories=true` for intuitive user experience
+  - Fallback to exact matching when `include_subcategories=false` or `include_subcategories=0`
+  - Dynamic category ID array construction: `[parent_id, child1_id, child2_id, ...]`
+  - Conditional query building: single `eq` for exact match, `in` for hierarchical
+- **Debug Logging System**: Comprehensive troubleshooting support
+  - Parameter parsing debug logs showing raw and processed values
+  - Subcategory discovery logs with parent and found child IDs
+  - SQL query construction logs showing final filter arrays
+  - Performance tracking with query execution details
+- **Response Metadata**: Enhanced filtering transparency
+  - `include_subcategories` flag showing applied filtering mode
+  - `venue_category_id` showing the root category being filtered
+  - Debug information for troubleshooting hierarchical queries
+
+### Technical Details - API Endpoint Architecture
+- **Supabase Edge Functions**: Serverless function implementation at `/functions/v1/` endpoints
+  - `venue_categories` endpoint with hierarchical parameter support
+  - `venues` endpoint with advanced category filtering capabilities
+  - Proper authentication integration via `AuthenticationService`
+  - Consistent error handling and response formatting
+- **Frontend Integration Discovery**: API endpoint routing analysis
+  - Frontend expecting traditional REST API at `/api/subcategories/` paths
+  - Supabase implementation using Edge Functions at `/functions/v1/` paths
+  - Identified need for endpoint mapping or frontend updates
+  - Created comprehensive troubleshooting guides for endpoint verification
 
 ### Technical Details - Venues API
 - **Database Schema Integration**: Full support for venues table with all fields
@@ -105,6 +213,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Enhanced foreign key validation for `country_id`
   - Improved error handling for invalid UUID formats
 
+### Technical Details - Venues Business Hours Management
+- **Data Structure Design**: Comprehensive business hours architecture
+  - **DaySchedule Interface**: `{enabled: boolean, open: string, close: string}` structure for each day
+  - **BusinessHours Interface**: Complete weekly schedule with all 7 days (monday through sunday)
+  - **VenuesData Interface**: Extended with `business_hours?: BusinessHours | string | null` field
+  - **Database Storage**: JSON string format in `business_hours` column with automatic conversion
+  - **Flexible Input Support**: Accepts both structured objects and JSON strings for maximum compatibility
+- **Validation System**: Multi-layered validation architecture for business hours
+  - **Time Format Validation**: `isValidTimeFormat()` method validates HH:MM format (00:00-23:59)
+  - **Structure Validation**: `validateBusinessHours()` method ensures all required fields and days are present
+  - **Business Logic Validation**: Verifies closing time is after opening time for enabled days
+  - **Day Completeness**: Validates all 7 days are specified with proper lowercase names
+  - **Type Flexibility**: Handles JSON object, JSON string, and null inputs with proper error handling
+- **Processing Methods**: Automatic data conversion and validation
+  - **processBusinessHours()**: Converts between object and string formats for database storage
+  - **JSON Parsing**: Safe JSON parsing with comprehensive error handling and validation
+  - **Database Integration**: Automatic conversion to JSON string for storage, object for validation
+  - **Error Propagation**: Detailed error messages with field-specific validation feedback
+- **CRUD Operations Enhancement**: Integrated business hours support across all operations
+  - **POST /venues**: Create venues with business hours validation and storage
+  - **PUT /venues/:id**: Update business hours with partial validation support
+  - **GET /venues**: Retrieve venues with business hours data (existing functionality)
+  - **DELETE /venues/:id**: Soft delete preserves business hours data (existing functionality)
+  - **Validation Integration**: Business hours validation in both create and update validation methods
+- **Time Management Features**: Comprehensive scheduling support
+  - **24-Hour Support**: Handles 00:00 to 23:59 time ranges including midnight operations
+  - **Day Enable/Disable**: Individual day control with enabled flag for flexible schedules
+  - **Cross-Day Validation**: Prevents invalid time ranges (close before open)
+  - **Flexible Scheduling**: Supports various business models (restaurants, 24-hour services, weekend-only)
+  - **Optional Implementation**: Venues can exist without business hours (fully optional field)
+- **API Interface Design**: User-friendly business hours management
+  - **Multiple Input Formats**: Accepts `{"monday": {...}}` objects or JSON strings
+  - **Comprehensive Error Messages**: Detailed field-level validation feedback
+  - **Response Consistency**: Business hours returned in consistent object format
+  - **Validation Feedback**: Clear error messages for invalid times, missing days, or malformed data
+- **Common Use Cases Support**: Pre-validated scheduling patterns
+  - **Standard Business Hours**: 9-5 weekdays with weekend disable support
+  - **Restaurant Hours**: Different weekday/weekend hours with late night support
+  - **24-Hour Operations**: Full day scheduling with 00:00-23:59 support
+  - **Weekend Only**: Flexible scheduling for seasonal or event-based businesses
+  - **Custom Schedules**: Complete flexibility for unique business requirements
+
 ### Technical Details - Postman Collections
 - **Venue General Attributes Collection**: Complete testing suite
   - Authentication with login and permission checking
@@ -118,6 +268,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Boolean field testing with multiple input formats
   - Advanced scenarios with related entity creation
   - Web interface testing with HTML responses
+  - **Business Hours Testing**: Comprehensive business hours validation and operations
+    - Create venue with business hours (JSON object format)
+    - Create venue with business hours (JSON string format)
+    - Update venue business hours with partial data
+    - Validation testing for invalid time formats
+    - Validation testing for missing days
+    - Validation testing for invalid time ranges
+    - 24-hour operation testing
+    - Weekend-only business testing
 
 ### Files Added
 - `supabase/functions/venues/` - Complete venues API implementation
@@ -129,6 +288,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `venues_postman.json` - Complete Postman collection for venues API
 
 ### Files Modified
+- `supabase/functions/venue_categories/controllers/VenueCategoriesApiController.ts`
+  - Enhanced with hierarchical filtering support (`parent_id`, `hierarchy` parameters)
+  - Added `buildHierarchicalData()` and `flattenHierarchy()` methods for tree structures
+  - Implemented `convertBooleanValue()` helper for flexible boolean field handling
+  - Added comprehensive pagination and search functionality
+  - Enhanced response metadata with filter and hierarchy information
+- `supabase/functions/venues/controllers/VenuesApiController.ts`
+  - Added `getAllSubcategoryIds()` method for recursive subcategory lookup
+  - Implemented `include_subcategories` parameter for hierarchical venue filtering
+  - Enhanced filtering logic to include parent + all descendant categories
+  - Added comprehensive debug logging for troubleshooting
+  - Fixed type annotation issues and Supabase client imports
+  - Enhanced response metadata with subcategory filtering information
+  - **Business Hours Management Implementation**: Complete business hours functionality
+    - **Extended VenuesData Interface**: Added `business_hours?: BusinessHours | string | null` field
+    - **Added Type Definitions**: Created `DaySchedule` and `BusinessHours` interfaces
+    - **Time Validation**: Implemented `isValidTimeFormat()` method for HH:MM format validation
+    - **Business Hours Validation**: Added `validateBusinessHours()` method with comprehensive checks
+    - **Data Processing**: Implemented `processBusinessHours()` method for format conversion
+    - **CRUD Integration**: Enhanced POST and PUT methods with business hours support
+    - **Validation Integration**: Added business hours validation to both create and update validation methods
+    - **Error Handling**: Comprehensive error handling with detailed field-specific feedback
+    - **Database Integration**: Automatic JSON string conversion for database storage
+    - **Flexible Input Support**: Handles both JSON object and JSON string inputs
 - `supabase/functions/venue_general_attributes/controllers/VenueGeneralAttributesApiController.ts`
   - Added `validateVenueGeneralAttributesDataForUpdate()` method
   - Enhanced validation consistency and error handling
@@ -138,7 +321,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `supabase/functions/regions/controllers/RegionsApiController.ts`
   - Added `isValidUUID()` method for proper UUID validation
   - Enhanced foreign key validation and error handling
-- `CHANGELOG.md` - This comprehensive changelog update
+- `CHANGELOG.md` - This comprehensive changelog update including business hours functionality
 
 ### Database Schema
 - **Venues Table**: Complete venue management schema
@@ -148,11 +331,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Relationship fields: `contact_id`, `venue_category_id`, `country_id`, `region_id`
   - Status fields: `is_active`, `is_online` (boolean with flexible input)
   - Audit fields: `created_at`, `updated_at`, `deleted_at`
+  - **Business Hours Field**: `business_hours` (JSON column storing weekly schedule)
+    - **Data Type**: JSON string with automatic object conversion
+    - **Structure**: Weekly schedule with 7 days (monday through sunday)
+    - **Day Format**: `{enabled: boolean, open: "HH:MM", close: "HH:MM"}` per day
+    - **Validation**: Time format (00:00-23:59), close after open, all days required
+    - **Flexibility**: Supports 24-hour operations, weekend-only, custom schedules
+    - **Optional**: Venues can exist without business hours (NULL allowed)
   - Foreign key constraints to contacts, venue_categories, countries, regions tables
 - **Enhanced Validation**: Improved validation across all existing tables
   - Better UUID validation patterns
   - Enhanced partial update support
   - Improved error handling and reporting
+  - **Business Hours Validation**: Comprehensive time and schedule validation
 
 ## [Previous Versions]
 
