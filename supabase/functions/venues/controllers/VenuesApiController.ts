@@ -8,14 +8,15 @@ import { SupabaseAdmin } from "../../_shared/supabase/supabaseAdmin.ts";
 // Define venues data interface matching the database table
 interface VenuesData {
   name?: string;
+  description?: string;
   contact_id?: string;
-  venue_category_id?: string;
-  latitude?: string;
-  longitude?: string;
-  country_id?: string;
-  region_id?: string;
-  city?: string;
+  venue_category_id?: string | string[]; // Support both single UUID and array of UUIDs
+  attribute_ids?: string | string[]; // Support both single UUID and array of UUIDs
+  location_latitude?: string;
+  location_longitude?: string;
   address?: string;
+  phone_no?: string;
+  email?: string;
   is_active?: boolean | string | number;
   image_id?: string;
   gallery_id?: string;
@@ -45,10 +46,16 @@ interface BusinessHours {
 
 // Interface for the enriched response data
 interface VenueResponseData extends VenuesData {
-  venue_category_title?: string;
+  venue_category_title?: string; // For backward compatibility
+  venue_category_titles?: string[]; // Array of category titles
+  attribute_name?: string; // For backward compatibility
+  attribute_names?: string[]; // Array of attribute names
+  attributes?: Array<{
+    id: string;
+    name: string;
+    description?: string;
+  }>;
   contact_name?: string;
-  country_name?: string;
-  region_name?: string;
   image_url?: string;
   image_error?: string;
   gallery_info?: {
@@ -70,6 +77,76 @@ export class VenuesApiController extends Controller<VenuesData> {
   private isValidUUID(uuid: string): boolean {
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     return uuidRegex.test(uuid);
+  }
+
+  // Helper method to validate venue_category_id (single UUID or array of UUIDs)
+  private validateVenueCategoryId(venue_category_id: string | string[]): { isValid: boolean; errors: string[] } {
+    const errors: string[] = [];
+    
+    if (typeof venue_category_id === 'string') {
+      // Single UUID
+      if (!this.isValidUUID(venue_category_id)) {
+        errors.push("venue_category_id must be a valid UUID");
+      }
+    } else if (Array.isArray(venue_category_id)) {
+      // Array of UUIDs
+      if (venue_category_id.length === 0) {
+        errors.push("venue_category_id array cannot be empty");
+      } else {
+        venue_category_id.forEach((uuid, index) => {
+          if (typeof uuid !== 'string' || !this.isValidUUID(uuid)) {
+            errors.push(`venue_category_id[${index}] must be a valid UUID`);
+          }
+        });
+      }
+    } else {
+      errors.push("venue_category_id must be a valid UUID string or array of UUID strings");
+    }
+    
+    return { isValid: errors.length === 0, errors };
+  }
+
+  // Helper method to normalize venue_category_id for database storage
+  private normalizeVenueCategoryId(venue_category_id: string | string[]): string[] {
+    if (typeof venue_category_id === 'string') {
+      return [venue_category_id];
+    }
+    return venue_category_id;
+  }
+
+  // Helper method to validate attribute_ids (single UUID or array of UUIDs)
+  private validateAttributeIds(attribute_ids: string | string[]): { isValid: boolean; errors: string[] } {
+    const errors: string[] = [];
+
+    if (typeof attribute_ids === 'string') {
+      // Single UUID
+      if (!this.isValidUUID(attribute_ids)) {
+        errors.push("attribute_ids must be a valid UUID");
+      }
+    } else if (Array.isArray(attribute_ids)) {
+      // Array of UUIDs
+      if (attribute_ids.length === 0) {
+        errors.push("attribute_ids array cannot be empty");
+      } else {
+        attribute_ids.forEach((uuid, index) => {
+          if (typeof uuid !== 'string' || !this.isValidUUID(uuid)) {
+            errors.push(`attribute_ids[${index}] must be a valid UUID`);
+          }
+        });
+      }
+    } else {
+      errors.push("attribute_ids must be a valid UUID string or array of UUID strings");
+    }
+
+    return { isValid: errors.length === 0, errors };
+  }
+
+  // Helper method to normalize attribute_ids for database storage
+  private normalizeAttributeIds(attribute_ids: string | string[]): string[] {
+    if (typeof attribute_ids === 'string') {
+      return [attribute_ids];
+    }
+    return attribute_ids;
   }
 
   // Boolean conversion helper for is_active field
@@ -175,26 +252,123 @@ export class VenuesApiController extends Controller<VenuesData> {
 
   // Convert business hours to proper format for database storage
   private processBusinessHours(businessHours: any): string | null {
+    console.log("processBusinessHours: Input data:", businessHours);
+    console.log("processBusinessHours: Input type:", typeof businessHours);
+    
     if (!businessHours) {
+      console.log("processBusinessHours: No business hours provided, returning null");
       return null;
     }
 
     // If it's already a string, validate and return
     if (typeof businessHours === "string") {
+      console.log("processBusinessHours: Processing string input");
       const validation = this.validateBusinessHours(businessHours);
       if (!validation.isValid) {
+        console.error("processBusinessHours: String validation failed:", validation.errors);
         throw new Error(`Invalid business hours: ${validation.errors.join(", ")}`);
       }
+      console.log("processBusinessHours: String validation passed");
       return businessHours;
     }
 
-    // If it's an object, validate and convert to JSON string
-    const validation = this.validateBusinessHours(businessHours);
+    // If it's an object, normalize it first, then validate and convert to JSON string
+    console.log("processBusinessHours: Processing object input");
+    const normalizedBusinessHours = this.normalizeBusinessHours(businessHours);
+    console.log("processBusinessHours: Normalized business hours:", normalizedBusinessHours);
+    
+    const validation = this.validateBusinessHours(normalizedBusinessHours);
     if (!validation.isValid) {
+      console.error("processBusinessHours: Object validation failed:", validation.errors);
       throw new Error(`Invalid business hours: ${validation.errors.join(", ")}`);
     }
 
-    return JSON.stringify(businessHours);
+    const result = JSON.stringify(normalizedBusinessHours);
+    console.log("processBusinessHours: Final result:", result);
+    return result;
+  }
+
+  // Helper method to normalize business hours data
+  private normalizeBusinessHours(businessHours: any): any {
+    console.log("normalizeBusinessHours: Input:", businessHours);
+    
+    if (!businessHours || typeof businessHours !== "object") {
+      console.log("normalizeBusinessHours: Invalid input, returning empty object");
+      return {};
+    }
+
+    const validDays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+    const defaultDaySchedule = {
+      enabled: false,
+      open: "09:00",
+      close: "17:00"
+    };
+
+    const normalized: any = {};
+
+    // Process each day
+    for (const day of validDays) {
+      if (businessHours[day]) {
+        const daySchedule = businessHours[day];
+        
+        // Normalize the day schedule
+        normalized[day] = {
+          enabled: this.normalizeBoolean(daySchedule.enabled),
+          open: this.normalizeTime(daySchedule.open) || defaultDaySchedule.open,
+          close: this.normalizeTime(daySchedule.close) || defaultDaySchedule.close
+        };
+      } else {
+        // Fill in missing days with default values
+        normalized[day] = { ...defaultDaySchedule };
+      }
+    }
+
+    console.log("normalizeBusinessHours: Normalized result:", normalized);
+    return normalized;
+  }
+
+  // Helper method to normalize boolean values
+  private normalizeBoolean(value: any): boolean {
+    if (typeof value === "boolean") {
+      return value;
+    }
+    if (typeof value === "string") {
+      return value.toLowerCase() === "true" || value === "1";
+    }
+    if (typeof value === "number") {
+      return value === 1;
+    }
+    return false;
+  }
+
+  // Helper method to normalize time format
+  private normalizeTime(time: any): string | null {
+    if (typeof time !== "string") {
+      return null;
+    }
+    
+    // Remove spaces and convert to lowercase
+    const cleanTime = time.trim();
+    
+    // Check if it's already in HH:MM format
+    if (this.isValidTimeFormat(cleanTime)) {
+      return cleanTime;
+    }
+    
+    // Try to parse different formats
+    const timeRegex = /^(\d{1,2}):?(\d{2})?$/;
+    const match = cleanTime.match(timeRegex);
+    
+    if (match) {
+      const hours = parseInt(match[1], 10);
+      const minutes = match[2] ? parseInt(match[2], 10) : 0;
+      
+      if (hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59) {
+        return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+      }
+    }
+    
+    return null;
   }
 
   // Validation method
@@ -210,21 +384,33 @@ export class VenuesApiController extends Controller<VenuesData> {
       }
     }
 
-    if (data.latitude !== undefined && data.latitude !== null) {
-      if (typeof data.latitude !== "string" || data.latitude.trim() === "") {
-        errors.push("latitude must be a non-empty string if provided");
+    if (data.description !== undefined && data.description !== null) {
+      if (typeof data.description !== "string" || data.description.trim() === "") {
+        errors.push("description must be a non-empty string if provided");
       }
     }
 
-    if (data.longitude !== undefined && data.longitude !== null) {
-      if (typeof data.longitude !== "string" || data.longitude.trim() === "") {
-        errors.push("longitude must be a non-empty string if provided");
+    if (data.location_latitude !== undefined && data.location_latitude !== null) {
+      if (typeof data.location_latitude !== "string" || data.location_latitude.trim() === "") {
+        errors.push("location_latitude must be a non-empty string if provided");
       }
     }
 
-    if (data.city !== undefined && data.city !== null) {
-      if (typeof data.city !== "string" || data.city.trim() === "") {
-        errors.push("city must be a non-empty string if provided");
+    if (data.location_longitude !== undefined && data.location_longitude !== null) {
+      if (typeof data.location_longitude !== "string" || data.location_longitude.trim() === "") {
+        errors.push("location_longitude must be a non-empty string if provided");
+      }
+    }
+
+    if (data.phone_no !== undefined && data.phone_no !== null) {
+      if (typeof data.phone_no !== "string" || data.phone_no.trim() === "") {
+        errors.push("phone_no must be a non-empty string if provided");
+      }
+    }
+
+    if (data.email !== undefined && data.email !== null) {
+      if (typeof data.email !== "string" || data.email.trim() === "") {
+        errors.push("email must be a non-empty string if provided");
       }
     }
 
@@ -242,20 +428,16 @@ export class VenuesApiController extends Controller<VenuesData> {
     }
 
     if (data.venue_category_id !== undefined && data.venue_category_id !== null) {
-      if (typeof data.venue_category_id === "string" && !this.isValidUUID(data.venue_category_id)) {
-        errors.push("venue_category_id must be a valid UUID");
+      const categoryValidation = this.validateVenueCategoryId(data.venue_category_id);
+      if (!categoryValidation.isValid) {
+        errors.push(...categoryValidation.errors);
       }
     }
 
-    if (data.country_id !== undefined && data.country_id !== null) {
-      if (typeof data.country_id === "string" && !this.isValidUUID(data.country_id)) {
-        errors.push("country_id must be a valid UUID");
-      }
-    }
-
-    if (data.region_id !== undefined && data.region_id !== null) {
-      if (typeof data.region_id === "string" && !this.isValidUUID(data.region_id)) {
-        errors.push("region_id must be a valid UUID");
+    if (data.attribute_ids !== undefined && data.attribute_ids !== null) {
+      const attributeIdsValidation = this.validateAttributeIds(data.attribute_ids);
+      if (!attributeIdsValidation.isValid) {
+        errors.push(...attributeIdsValidation.errors);
       }
     }
 
@@ -315,27 +497,39 @@ export class VenuesApiController extends Controller<VenuesData> {
       }
     }
 
-    if (data.latitude !== undefined && data.latitude !== null) {
-      if (typeof data.latitude !== "string" || data.latitude.trim() === "") {
-        errors.push("latitude must be a non-empty string if provided");
+    if (data.description !== undefined && data.description !== null) {
+      if (typeof data.description !== "string" || data.description.trim() === "") {
+        errors.push("description must be a non-empty string if provided");
       }
     }
 
-    if (data.longitude !== undefined && data.longitude !== null) {
-      if (typeof data.longitude !== "string" || data.longitude.trim() === "") {
-        errors.push("longitude must be a non-empty string if provided");
+    if (data.location_latitude !== undefined && data.location_latitude !== null) {
+      if (typeof data.location_latitude !== "string" || data.location_latitude.trim() === "") {
+        errors.push("location_latitude must be a non-empty string if provided");
       }
     }
 
-    if (data.city !== undefined && data.city !== null) {
-      if (typeof data.city !== "string" || data.city.trim() === "") {
-        errors.push("city must be a non-empty string if provided");
+    if (data.location_longitude !== undefined && data.location_longitude !== null) {
+      if (typeof data.location_longitude !== "string" || data.location_longitude.trim() === "") {
+        errors.push("location_longitude must be a non-empty string if provided");
       }
     }
 
     if (data.address !== undefined && data.address !== null) {
       if (typeof data.address !== "string" || data.address.trim() === "") {
         errors.push("address must be a non-empty string if provided");
+      }
+    }
+
+    if (data.phone_no !== undefined && data.phone_no !== null) {
+      if (typeof data.phone_no !== "string" || data.phone_no.trim() === "") {
+        errors.push("phone_no must be a non-empty string if provided");
+      }
+    }
+
+    if (data.email !== undefined && data.email !== null) {
+      if (typeof data.email !== "string" || data.email.trim() === "") {
+        errors.push("email must be a non-empty string if provided");
       }
     }
 
@@ -347,23 +541,19 @@ export class VenuesApiController extends Controller<VenuesData> {
     }
 
     if (data.venue_category_id !== undefined && data.venue_category_id !== null) {
-      if (typeof data.venue_category_id === "string" && !this.isValidUUID(data.venue_category_id)) {
-        errors.push("venue_category_id must be a valid UUID");
+      const categoryValidation = this.validateVenueCategoryId(data.venue_category_id);
+      if (!categoryValidation.isValid) {
+        errors.push(...categoryValidation.errors);
       }
     }
 
-    if (data.country_id !== undefined && data.country_id !== null) {
-      if (typeof data.country_id === "string" && !this.isValidUUID(data.country_id)) {
-        errors.push("country_id must be a valid UUID");
+    if (data.attribute_ids !== undefined && data.attribute_ids !== null) {
+      const attributeIdsValidation = this.validateAttributeIds(data.attribute_ids);
+      if (!attributeIdsValidation.isValid) {
+        errors.push(...attributeIdsValidation.errors);
       }
     }
 
-    if (data.region_id !== undefined && data.region_id !== null) {
-      if (typeof data.region_id === "string" && !this.isValidUUID(data.region_id)) {
-        errors.push("region_id must be a valid UUID");
-      }
-    }
-    
     if (data.image_id !== undefined && data.image_id !== null && typeof data.image_id !== "string") {
       errors.push("image_id must be a valid UUID");
     }
@@ -471,23 +661,65 @@ export class VenuesApiController extends Controller<VenuesData> {
    // Helper method to get related data separately
    private async getRelatedData(client: SupabaseClient, venueItem: any): Promise<any> {
     if (!venueItem) {
-      return { venue_category: null, contact: null, country: null, region: null, image_id: null };
+      return { venue_category: null, contact: null, image_id: null, attributes: null };
     }
 
     const promises = [];
 
-    // Get category data
+    // Get category data (handle both single UUID and array of UUIDs)
     if (venueItem.venue_category_id) {
-      promises.push(
-        client
-          .from('venue_categories')
-          .select('id, name')
-          .eq('id', venueItem.venue_category_id)
-          .single()
-          .then(({ data, error }) => ({ venue_category: error ? null : data }))
-      );
+      if (Array.isArray(venueItem.venue_category_id) && venueItem.venue_category_id.length > 0) {
+        // Handle array of category IDs
+        promises.push(
+          client
+            .from('venue_categories')
+            .select('id, name')
+            .in('id', venueItem.venue_category_id)
+            .then(({ data, error }) => ({ venue_categories: error ? [] : data }))
+        );
+      } else if (typeof venueItem.venue_category_id === 'string') {
+        // Handle single category ID (backward compatibility)
+        promises.push(
+          client
+            .from('venue_categories')
+            .select('id, name')
+            .eq('id', venueItem.venue_category_id)
+            .single()
+            .then(({ data, error }) => ({ venue_categories: error ? [] : [data] }))
+        );
+      } else {
+        promises.push(Promise.resolve({ venue_categories: [] }));
+      }
     } else {
-      promises.push(Promise.resolve({ venue_category: null }));
+      promises.push(Promise.resolve({ venue_categories: [] }));
+    }
+
+    // Get attribute data (handle both single UUID and array of UUIDs)
+    if (venueItem.attribute_ids) {
+      if (Array.isArray(venueItem.attribute_ids) && venueItem.attribute_ids.length > 0) {
+        // Handle array of attribute IDs
+        promises.push(
+          client
+            .from('venue_general_attributes')
+            .select('id, name, description')
+            .in('id', venueItem.attribute_ids)
+            .then(({ data, error }) => ({ attributes: error ? [] : data }))
+        );
+      } else if (typeof venueItem.attribute_ids === 'string') {
+        // Handle single attribute ID (backward compatibility)
+        promises.push(
+          client
+            .from('venue_general_attributes')
+            .select('id, name, description')
+            .eq('id', venueItem.attribute_ids)
+            .single()
+            .then(({ data, error }) => ({ attributes: error ? [] : [data] }))
+        );
+      } else {
+        promises.push(Promise.resolve({ attributes: [] }));
+      }
+    } else {
+      promises.push(Promise.resolve({ attributes: [] }));
     }
 
     // Get contact data
@@ -502,34 +734,6 @@ export class VenuesApiController extends Controller<VenuesData> {
       );
     } else {
       promises.push(Promise.resolve({ contact: null }));
-    }
-
-    // Get country data
-    if (venueItem.country_id) {
-      promises.push(
-        client
-          .from('countries')
-          .select('id, name')
-          .eq('id', venueItem.country_id)
-          .single()
-          .then(({ data, error }) => ({ country: error ? null : data }))
-      );
-    } else {
-      promises.push(Promise.resolve({ country: null }));
-    }
-
-    // Get region data
-    if (venueItem.region_id) {
-      promises.push(
-        client
-          .from('regions')
-          .select('id, name')
-          .eq('id', venueItem.region_id)
-          .single()
-          .then(({ data, error }) => ({ region: error ? null : data }))
-      );
-    } else {
-      promises.push(Promise.resolve({ region: null }));
     }
 
     // Get image data from storage
@@ -594,19 +798,28 @@ export class VenuesApiController extends Controller<VenuesData> {
     // Get related data
     const relatedData = await this.getRelatedData(client, venueItem);
 
-    // Add news_category_title
-    if (relatedData.venue_category?.name) {
-      enriched.venue_category_title = relatedData.venue_category.name;
+    // Add venue_category_title(s) - handle both single and multiple categories
+    if (relatedData.venue_categories && relatedData.venue_categories.length > 0) {
+      // Add individual category titles as an array
+      enriched.venue_category_titles = relatedData.venue_categories.map((cat: any) => cat.name);
+      
+      // For backward compatibility, also add the first category as venue_category_title
+      enriched.venue_category_title = relatedData.venue_categories[0].name;
     }
 
-    // Add country_name
-    if (relatedData.country?.name) {
-      enriched.country_name = relatedData.country.name;
-    }
-
-    // Add region_name
-    if (relatedData.region?.name) {
-      enriched.region_name = relatedData.region.name;
+    // Add attribute_name(s) - handle both single and multiple attributes
+    if (relatedData.attributes && relatedData.attributes.length > 0) {
+      // Add individual attribute names as an array
+      enriched.attribute_names = relatedData.attributes.map((attr: any) => attr.type);
+      
+      // For backward compatibility, also add the first attribute as attribute_name
+      enriched.attribute_name = relatedData.attributes[0].type;
+      
+      // Add full attribute objects for detailed information
+      /*enriched.attributes = relatedData.attributes.map((attr: any) => ({
+        id: attr.id,
+        name: attr.type
+      }));*/
     }
 
     // Add image_url (construct from storage path)
@@ -681,8 +894,7 @@ export class VenuesApiController extends Controller<VenuesData> {
     // Extract query parameters from the request URL
     let venueCategoryId: string | null = null;
     let includeSubcategories = false;
-    //let countryId: string | null = null;
-    //let regionId: string | null = null;
+    let attributeIds: string | null = null;
     let searchTerm: string | null = null;
     let limit = 20; // Default limit
     let offset = 0; // Default offset
@@ -692,6 +904,7 @@ export class VenuesApiController extends Controller<VenuesData> {
       const url = new URL(_req.url);
       venueCategoryId = url.searchParams.get('venue_category_id');
       const includeSubcategoriesParam = url.searchParams.get('include_subcategories');
+      attributeIds = url.searchParams.get('attribute_ids');
       searchTerm = url.searchParams.get('search');
       
       // Handle include_subcategories parameter (defaults to true for better UX)
@@ -700,6 +913,7 @@ export class VenuesApiController extends Controller<VenuesData> {
       console.log("DEBUG: Raw URL parameters:", {
         venue_category_id: venueCategoryId,
         include_subcategories: includeSubcategoriesParam,
+        attribute_ids: attributeIds,
         search: searchTerm,
         limit: url.searchParams.get('limit'),
         offset: url.searchParams.get('offset'),
@@ -746,6 +960,7 @@ export class VenuesApiController extends Controller<VenuesData> {
     console.log("DEBUG: Processed parameters:", {
       venueCategoryId,
       includeSubcategories,
+      attributeIds,
       searchTerm,
       limit,
       offset,
@@ -819,20 +1034,35 @@ export class VenuesApiController extends Controller<VenuesData> {
         const allCategoryIds = [venueCategoryId, ...subcategoryIds];
         console.log("DEBUG: Filtering by category IDs:", allCategoryIds);
         
-        if (allCategoryIds.length === 1) {
-          // Only the parent category
-          query = query.eq("venue_category_id", venueCategoryId);
-          countQuery = countQuery.eq("venue_category_id", venueCategoryId);
-        } else {
-          // Parent + subcategories - use 'in' operator
-          query = query.in("venue_category_id", allCategoryIds);
-          countQuery = countQuery.in("venue_category_id", allCategoryIds);
-        }
+        // Use PostgreSQL array overlap operator && for filtering
+        // This will match venues where the venue_category_id array contains any of the target categories
+        query = query.overlaps("venue_category_id", allCategoryIds);
+        countQuery = countQuery.overlaps("venue_category_id", allCategoryIds);
       } else {
-        // Only exact category match
-        query = query.eq("venue_category_id", venueCategoryId);
-        countQuery = countQuery.eq("venue_category_id", venueCategoryId);
+        // Only exact category match - use PostgreSQL array contains operator
+        query = query.contains("venue_category_id", [venueCategoryId]);
+        countQuery = countQuery.contains("venue_category_id", [venueCategoryId]);
       }
+    }
+
+    // Add attribute_ids filter if provided
+    if (attributeIds) {
+      console.log("DEBUG: Adding attribute_ids filter:", attributeIds);
+      
+      // Parse attribute_ids - can be a single UUID or comma-separated UUIDs
+      let attributeIdsArray: string[] = [];
+      if (attributeIds.includes(',')) {
+        attributeIdsArray = attributeIds.split(',').map(id => id.trim()).filter(id => id.length > 0);
+      } else {
+        attributeIdsArray = [attributeIds.trim()];
+      }
+      
+      console.log("DEBUG: Filtering by attribute IDs:", attributeIdsArray);
+      
+      // Use PostgreSQL array overlap operator && for filtering
+      // This will match venues where the attribute_ids array contains any of the target attributes
+      query = query.overlaps("attribute_ids", attributeIdsArray);
+      countQuery = countQuery.overlaps("attribute_ids", attributeIdsArray);
     }
 
     // Add search filter if provided
@@ -867,6 +1097,7 @@ export class VenuesApiController extends Controller<VenuesData> {
         : `venue_category_id: ${venueCategoryId} (exact match)`;
       logParams.push(categoryParam);
     }
+    if (attributeIds) logParams.push(`attribute_ids: ${attributeIds}`);
     if (searchTerm) logParams.push(`search: "${searchTerm}"`);
     logParams.push(`limit: ${limit}, offset: ${offset}`);
 
@@ -921,6 +1152,7 @@ export class VenuesApiController extends Controller<VenuesData> {
               filters: {
               venue_category_id: venueCategoryId,
               include_subcategories: includeSubcategories,
+              attribute_ids: attributeIds,
               search: searchTerm
             }
             },
@@ -960,6 +1192,7 @@ export class VenuesApiController extends Controller<VenuesData> {
             filters: {
               venue_category_id: venueCategoryId,
               include_subcategories: includeSubcategories,
+              attribute_ids: attributeIds,
               search: searchTerm
             }
           },
@@ -1015,17 +1248,23 @@ export class VenuesApiController extends Controller<VenuesData> {
     if (data.name !== undefined) {
       venueData.name = data.name ? data.name.trim() : null;
     }
-    if (data.latitude !== undefined) {
-      venueData.latitude = data.latitude ? data.latitude.trim() : null;
+    if (data.description !== undefined) {
+      venueData.description = data.description ? data.description.trim() : null;
     }
-    if (data.longitude !== undefined) {
-      venueData.longitude = data.longitude ? data.longitude.trim() : null;
+    if (data.location_latitude !== undefined) {
+      venueData.location_latitude = data.location_latitude ? data.location_latitude.trim() : null;
     }
-    if (data.city !== undefined) {
-      venueData.city = data.city ? data.city.trim() : null;
+    if (data.location_longitude !== undefined) {
+      venueData.location_longitude = data.location_longitude ? data.location_longitude.trim() : null;
     }
     if (data.address !== undefined) {
       venueData.address = data.address ? data.address.trim() : null;
+    }
+    if (data.phone_no !== undefined) {
+      venueData.phone_no = data.phone_no ? data.phone_no.trim() : null;
+    }
+    if (data.email !== undefined) {
+      venueData.email = data.email ? data.email.trim() : null;
     }
 
     // Add UUID fields if provided
@@ -1033,15 +1272,22 @@ export class VenuesApiController extends Controller<VenuesData> {
       venueData.contact_id = data.contact_id || null;
     }
     if (data.venue_category_id !== undefined) {
-      venueData.venue_category_id = data.venue_category_id || null;
+      if (data.venue_category_id) {
+        // Normalize to array format for database storage
+        venueData.venue_category_id = this.normalizeVenueCategoryId(data.venue_category_id);
+      } else {
+        venueData.venue_category_id = null;
+      }
     }
-    if (data.country_id !== undefined) {
-      venueData.country_id = data.country_id || null;
+    if (data.attribute_ids !== undefined) {
+      if (data.attribute_ids) {
+        // Normalize to array format for database storage
+        venueData.attribute_ids = this.normalizeAttributeIds(data.attribute_ids);
+      } else {
+        venueData.attribute_ids = null;
+      }
     }
-    if (data.region_id !== undefined) {
-      venueData.region_id = data.region_id || null;
-    }
-
+  
     // Add boolean fields if provided
     if (data.is_active !== undefined) {
       venueData.is_active = this.convertBooleanValue(data.is_active);
@@ -1154,14 +1400,20 @@ export class VenuesApiController extends Controller<VenuesData> {
     if (data.name !== undefined) {
       venueData.name = data.name ? data.name.trim() : null;
     }
-    if (data.latitude !== undefined) {
-      venueData.latitude = data.latitude ? data.latitude.trim() : null;
+    if (data.description !== undefined) {
+      venueData.description = data.description ? data.description.trim() : null;
     }
-    if (data.longitude !== undefined) {
-      venueData.longitude = data.longitude ? data.longitude.trim() : null;
+    if (data.location_latitude !== undefined) {
+      venueData.location_latitude = data.location_latitude ? data.location_latitude.trim() : null;
     }
-    if (data.city !== undefined) {
-      venueData.city = data.city ? data.city.trim() : null;
+    if (data.location_longitude !== undefined) {
+      venueData.location_longitude = data.location_longitude ? data.location_longitude.trim() : null;
+    }
+    if (data.phone_no !== undefined) {
+      venueData.phone_no = data.phone_no ? data.phone_no.trim() : null;
+    }
+    if (data.email !== undefined) {
+      venueData.email = data.email ? data.email.trim() : null;
     }
     if (data.address !== undefined) {
       venueData.address = data.address ? data.address.trim() : null;
@@ -1172,13 +1424,20 @@ export class VenuesApiController extends Controller<VenuesData> {
       venueData.contact_id = data.contact_id || null;
     }
     if (data.venue_category_id !== undefined) {
-      venueData.venue_category_id = data.venue_category_id || null;
+      if (data.venue_category_id) {
+        // Normalize to array format for database storage
+        venueData.venue_category_id = this.normalizeVenueCategoryId(data.venue_category_id);
+      } else {
+        venueData.venue_category_id = null;
+      }
     }
-    if (data.country_id !== undefined) {
-      venueData.country_id = data.country_id || null;
-    }
-    if (data.region_id !== undefined) {
-      venueData.region_id = data.region_id || null;
+    if (data.attribute_ids !== undefined) {
+      if (data.attribute_ids) {
+        // Normalize to array format for database storage
+        venueData.attribute_ids = this.normalizeAttributeIds(data.attribute_ids);
+      } else {
+        venueData.attribute_ids = null;
+      }
     }
 
     // Add boolean fields if provided
