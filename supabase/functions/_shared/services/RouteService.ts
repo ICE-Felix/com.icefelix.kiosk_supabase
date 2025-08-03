@@ -150,9 +150,18 @@ export class RouteService {
     
     // Handle OPTIONS request for CORS preflight
     if (req.method === "OPTIONS") {
-      return new Response(null, {
-        status: 204,
-        headers: HeadersService.getCorsHeaders()
+      return new Response(JSON.stringify({
+        success: true,
+        function: functionName,
+        status: "active",
+        methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        version: "1.0.0"
+      }), {
+        status: 200,
+        headers: {
+          ...HeadersService.getCorsHeaders(),
+          'Content-Type': 'application/json'
+        }
       });
     }
 
