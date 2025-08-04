@@ -17,6 +17,7 @@ interface VenuesData {
   address?: string;
   phone_no?: string;
   email?: string;
+  order_display?: string;
   is_active?: boolean | string | number;
   image_id?: string;
   gallery_id?: string;
@@ -46,15 +47,13 @@ interface BusinessHours {
 
 // Interface for the enriched response data
 interface VenueResponseData extends VenuesData {
-  venue_category_title?: string; // For backward compatibility
   venue_category_titles?: string[]; // Array of category titles
-  attribute_name?: string; // For backward compatibility
   attribute_names?: string[]; // Array of attribute names
-  attributes?: Array<{
+  /*attributes?: Array<{
     id: string;
     name: string;
     description?: string;
-  }>;
+  }>;*/
   contact_name?: string;
   image_url?: string;
   image_error?: string;
@@ -427,6 +426,12 @@ export class VenuesApiController extends Controller<VenuesData> {
       }
     }
 
+    if (data.order_display !== undefined && data.order_display !== null) {
+      if (typeof data.order_display !== "string" || data.order_display.trim() === "") {
+        errors.push("order_display must be a non-empty string if provided");
+      }
+    }
+
     if (data.venue_category_id !== undefined && data.venue_category_id !== null) {
       const categoryValidation = this.validateVenueCategoryId(data.venue_category_id);
       if (!categoryValidation.isValid) {
@@ -530,6 +535,12 @@ export class VenuesApiController extends Controller<VenuesData> {
     if (data.email !== undefined && data.email !== null) {
       if (typeof data.email !== "string" || data.email.trim() === "") {
         errors.push("email must be a non-empty string if provided");
+      }
+    }
+
+    if (data.order_display !== undefined && data.order_display !== null) {
+      if (typeof data.order_display !== "string" || data.order_display.trim() === "") {
+          errors.push("order_display must be a non-empty string if provided");
       }
     }
 
@@ -701,7 +712,7 @@ export class VenuesApiController extends Controller<VenuesData> {
         promises.push(
           client
             .from('venue_general_attributes')
-            .select('id, name, description')
+            .select('id, type, value')
             .in('id', venueItem.attribute_ids)
             .then(({ data, error }) => ({ attributes: error ? [] : data }))
         );
@@ -710,7 +721,7 @@ export class VenuesApiController extends Controller<VenuesData> {
         promises.push(
           client
             .from('venue_general_attributes')
-            .select('id, name, description')
+            .select('id, type, value')
             .eq('id', venueItem.attribute_ids)
             .single()
             .then(({ data, error }) => ({ attributes: error ? [] : [data] }))
@@ -802,19 +813,12 @@ export class VenuesApiController extends Controller<VenuesData> {
     if (relatedData.venue_categories && relatedData.venue_categories.length > 0) {
       // Add individual category titles as an array
       enriched.venue_category_titles = relatedData.venue_categories.map((cat: any) => cat.name);
-      
-      // For backward compatibility, also add the first category as venue_category_title
-      enriched.venue_category_title = relatedData.venue_categories[0].name;
     }
 
     // Add attribute_name(s) - handle both single and multiple attributes
     if (relatedData.attributes && relatedData.attributes.length > 0) {
       // Add individual attribute names as an array
-      enriched.attribute_names = relatedData.attributes.map((attr: any) => attr.type);
-      
-      // For backward compatibility, also add the first attribute as attribute_name
-      enriched.attribute_name = relatedData.attributes[0].type;
-      
+      enriched.attribute_names = relatedData.attributes.map((attr: any) => attr.type+" "+attr.value);
       // Add full attribute objects for detailed information
       /*enriched.attributes = relatedData.attributes.map((attr: any) => ({
         id: attr.id,
@@ -1267,6 +1271,10 @@ export class VenuesApiController extends Controller<VenuesData> {
       venueData.email = data.email ? data.email.trim() : null;
     }
 
+    if (data.order_display !== undefined && data.order_display !== null) {
+      venueData.order_display = data.order_display;
+    }
+
     // Add UUID fields if provided
     if (data.contact_id !== undefined) {
       venueData.contact_id = data.contact_id || null;
@@ -1417,6 +1425,9 @@ export class VenuesApiController extends Controller<VenuesData> {
     }
     if (data.address !== undefined) {
       venueData.address = data.address ? data.address.trim() : null;
+    }
+    if (data.order_display !== undefined && data.order_display !== null) {
+      venueData.order_display = data.order_display;
     }
 
     // Add UUID fields if provided
