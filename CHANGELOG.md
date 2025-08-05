@@ -94,6 +94,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Realistic test data** with venue-appropriate examples (hotels, restaurants, educational centers)
   - **Validation testing** scenarios for error handling
   - **Web interface testing** with HTML Accept headers
+- **Contracts Management System** - Complete contract lifecycle management with partner and type relationships
+  - **Full CRUD Operations**: Create, read, update, and delete contracts with comprehensive validation
+  - **Contract Type Integration**: Seamless integration with contract_types table via `type_id` foreign key
+  - **Partner Relationship Support**: Automatic partner name population through `partner_id` references
+  - **Data Enrichment**: Automatic population of contract type names and partner names in responses
+  - **Comprehensive Validation**: Contract number validation, UUID validation for foreign keys, and field-specific error messages
+  - **File URL Management**: Support for contract document storage with URL validation
+  - **Status Management**: Boolean `is_active` field with flexible input format support (boolean, string, number)
+  - **Soft Delete Functionality**: Proper soft deletion with `deleted_at` timestamp management
+  - **Enhanced Error Handling**: Detailed validation feedback with field-specific error messages
+  - **Response Data Enrichment**: Automatic inclusion of related contract type and partner information
+  - **Async/Await Support**: Proper asynchronous data processing for related entity lookups
+  - **Interface Design**: Clean separation between ContractsData (input) and ContractsResponseData (output)
+  - **UUID Validation**: Robust UUID validation for all foreign key relationships
+  - **Comment Support**: Full text comments field for contract notes and documentation
+  - **Contract Numbering**: Required contract number field with string validation
+  - **API Endpoints**: Complete REST API with GET, POST, PUT, DELETE operations
+  - **Web Interface Support**: Dual API/Web controller architecture for different client needs
 
 ### Fixed
 - **Gallery Storage Upload Issues** - Resolved "No response received while uploading to storage" error
@@ -148,6 +166,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Enhanced Validation Architecture**: Integrated business hours validation into create and update operations
   - **Flexible Data Types**: Support for BusinessHours object type and JSON string formats
   - **Database Schema Integration**: Automatic JSON conversion for business_hours field storage
+- **Contracts Data Structure** - Simplified and standardized contract management schema
+  - **Field Renaming**: Changed `contract_type_id` to `type_id` for consistency with other controllers
+  - **Interface Simplification**: Updated ContractsData interface with streamlined field naming
+  - **Validation Optimization**: Simplified validation logic by removing redundant field checks
+  - **CRUD Operations Update**: Updated all create, read, update, delete operations to use new field names
+  - **Database Schema Alignment**: Aligned API field names with updated database schema structure
+- **Contacts Data Structure** - Enhanced contact management with department type support
+  - **Department Type Field**: Added `type` field to ContactsData interface for department categorization
+  - **Department Validation**: Added validation for department type field with string validation
+  - **CRUD Operations Enhancement**: Updated create, read, update, delete operations with department type support
+  - **Department Examples**: Support for department types like "Management", "Sales", "Support", "HR", "IT"
+  - **Optional Field Support**: Department type is optional and can be null or omitted
+- **Venue Categories URL Field** - Enhanced dropdown support with dynamic URL generation
+  - **URL Field Addition**: Added `url` field to VenueCategoryResponseData interface for dropdown navigation
+  - **Smart URL Generation**: Automatic URL generation based on category level and child relationships
+  - **Cascading Dropdown Support**: URLs point to child categories for building dynamic dropdown interfaces
+  - **Level-Based URLs**: Level 1 categories get URLs for Level 2, Level 2 categories get URLs for Level 3
+  - **Conditional URL Population**: URLs only generated for categories that have children (`has_children: true`)
 - **Validation Architecture** - Standardized validation across all APIs
   - Unified validation method patterns for create vs update operations
   - Enhanced error reporting with detailed field-specific messages
