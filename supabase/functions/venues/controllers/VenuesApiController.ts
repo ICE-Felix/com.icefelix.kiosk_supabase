@@ -19,9 +19,9 @@ interface VenuesData {
   email?: string;
   order_display?: string;
   is_active?: boolean | string | number;
-  image_id?: string;
   gallery_id?: string;
   business_hours?: BusinessHours | string | null;
+  image_featured_id?: string;
   // Additional fields for file uploads
   image_file?: File | Blob;
   image_base64?: string;
@@ -49,11 +49,6 @@ interface BusinessHours {
 interface VenueResponseData extends VenuesData {
   venue_category_titles?: string[]; // Array of category titles
   attribute_names?: string[]; // Array of attribute names
-  /*attributes?: Array<{
-    id: string;
-    name: string;
-    description?: string;
-  }>;*/
   contact_name?: string;
   image_url?: string;
   image_error?: string;
@@ -446,8 +441,8 @@ export class VenuesApiController extends Controller<VenuesData> {
       }
     }
 
-    if (data.image_id !== undefined && data.image_id !== null && typeof data.image_id !== "string") {
-      errors.push("image_id must be a valid UUID");
+    if (data.image_featured_id !== undefined && data.image_featured_id !== null && typeof data.image_featured_id !== "string") {
+      errors.push("image_featured_id must be a valid UUID");
     }
 
     if (data.gallery_id !== undefined && data.gallery_id !== null) {
@@ -565,8 +560,8 @@ export class VenuesApiController extends Controller<VenuesData> {
       }
     }
 
-    if (data.image_id !== undefined && data.image_id !== null && typeof data.image_id !== "string") {
-      errors.push("image_id must be a valid UUID");
+    if (data.image_featured_id !== undefined && data.image_featured_id !== null && typeof data.image_featured_id !== "string") {
+      errors.push("image_featured_id must be a valid UUID");
     }
 
     if (data.gallery_id !== undefined && data.gallery_id !== null) {
@@ -634,7 +629,7 @@ export class VenuesApiController extends Controller<VenuesData> {
 
       // Upload to storage
       const { data: uploadData, error: uploadError } = await client.storage
-        .from('venues-images')
+        .from('venue-images')
         .upload(uploadFileName, fileData);
 
       if (uploadError) {
@@ -646,7 +641,7 @@ export class VenuesApiController extends Controller<VenuesData> {
 
       // Get public URL
       const { data: urlData } = client.storage
-        .from('venues-images')
+        .from('news-images')
         .getPublicUrl(uploadData.path);
 
       console.log("uploadImage: Public URL data:", urlData);
