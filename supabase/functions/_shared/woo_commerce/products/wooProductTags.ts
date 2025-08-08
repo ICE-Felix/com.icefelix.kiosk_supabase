@@ -77,6 +77,8 @@ export interface WooProductTagQuery {
     product?: number;
     /** Limit result set to tags with a specific slug */
     slug?: string;
+    /** Limit result set to tags with a specific category */
+    category?: string;
 }
 
 // Interface for batch operations

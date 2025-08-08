@@ -29,6 +29,7 @@ interface ParsedQueryParams {
     product: number | null;
     orderby: string | null;
     order: "asc" | "desc" | null;
+    category: string | null
 }
 
 export class ProductTagsApiController extends Controller<ProductTagData> {
@@ -70,6 +71,7 @@ export class ProductTagsApiController extends Controller<ProductTagData> {
             product: null,
             orderby: null,
             order: null,
+            category: null,
         };
 
         if (!req) return params;
@@ -81,7 +83,7 @@ export class ProductTagsApiController extends Controller<ProductTagData> {
         params.hide_empty = url.searchParams.get("hide_empty") === "true";
         params.orderby = url.searchParams.get("orderby");
         params.order = url.searchParams.get("order") as "asc" | "desc" | null;
-
+        params.category = url.searchParams.get("category");
         // Parse product parameter
         const productParam = url.searchParams.get("product");
         if (productParam) {
@@ -130,7 +132,7 @@ export class ProductTagsApiController extends Controller<ProductTagData> {
         if (params.orderby) query.orderby = params.orderby as any;
         if (params.order) query.order = params.order;
         if (params.product) query.product = params.product;
-
+        if (params.category) query.category = params.category;
         // Handle pagination
         if (params.page) {
             query.page = params.page;
