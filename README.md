@@ -299,4 +299,4 @@ https://your-project.supabase.co/functions/v1/users
 #### Endpoints
 
 - `GET /users` - List all users (admin only)
-- `# supabase.app.icefelix.com
+- 
