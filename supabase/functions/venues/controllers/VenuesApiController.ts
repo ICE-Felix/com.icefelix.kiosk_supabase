@@ -19,9 +19,9 @@ interface VenuesData {
   email?: string;
   order_display?: string;
   is_active?: boolean | string | number;
-  image_id?: string;
-  gallery_id?: string;
+  //gallery_id?: string;
   business_hours?: BusinessHours | string | null;
+  image_featured_id?: string;
   // Additional fields for file uploads
   image_file?: File | Blob;
   image_base64?: string;
@@ -49,26 +49,9 @@ interface BusinessHours {
 interface VenueResponseData extends VenuesData {
   venue_category_titles?: string[]; // Array of category titles
   attribute_names?: string[]; // Array of attribute names
-  /*attributes?: Array<{
-    id: string;
-    name: string;
-    description?: string;
-  }>;*/
   contact_name?: string;
   image_url?: string;
   image_error?: string;
-  gallery_info?: {
-    gallery_id: string;
-    total_images: number;
-    primary_image_url?: string;
-    images?: Array<{
-      id: string;
-      url: string;
-      file_name: string;
-      is_primary: boolean;
-      display_order: number;
-    }>;
-  };
 }
 
 export class VenuesApiController extends Controller<VenuesData> {
@@ -446,16 +429,16 @@ export class VenuesApiController extends Controller<VenuesData> {
       }
     }
 
-    if (data.image_id !== undefined && data.image_id !== null && typeof data.image_id !== "string") {
-      errors.push("image_id must be a valid UUID");
+    if (data.image_featured_id !== undefined && data.image_featured_id !== null && typeof data.image_featured_id !== "string") {
+      errors.push("image_featured_id must be a valid UUID");
     }
-
+/*
     if (data.gallery_id !== undefined && data.gallery_id !== null) {
       if (typeof data.gallery_id === "string" && !this.isValidUUID(data.gallery_id)) {
         errors.push("gallery_id must be a valid UUID");
       }
     }
-
+*/
     // Validate boolean fields if provided
     if (data.is_active !== undefined) {
       if (typeof data.is_active !== "boolean" && 
@@ -565,16 +548,17 @@ export class VenuesApiController extends Controller<VenuesData> {
       }
     }
 
-    if (data.image_id !== undefined && data.image_id !== null && typeof data.image_id !== "string") {
-      errors.push("image_id must be a valid UUID");
+    if (data.image_featured_id !== undefined && data.image_featured_id !== null && typeof data.image_featured_id !== "string") {
+      errors.push("image_featured_id must be a valid UUID");
     }
 
+    /*
     if (data.gallery_id !== undefined && data.gallery_id !== null) {
       if (typeof data.gallery_id === "string" && !this.isValidUUID(data.gallery_id)) {
         errors.push("gallery_id must be a valid UUID");
       }
     }
-    
+  */    
     // Validate boolean fields if present
     if (data.is_active !== undefined) {
       if (typeof data.is_active !== "boolean" && 
@@ -634,7 +618,7 @@ export class VenuesApiController extends Controller<VenuesData> {
 
       // Upload to storage
       const { data: uploadData, error: uploadError } = await client.storage
-        .from('venues-images')
+        .from('venue-images')
         .upload(uploadFileName, fileData);
 
       if (uploadError) {
@@ -646,7 +630,7 @@ export class VenuesApiController extends Controller<VenuesData> {
 
       // Get public URL
       const { data: urlData } = client.storage
-        .from('venues-images')
+        .from('venue-images')
         .getPublicUrl(uploadData.path);
 
       console.log("uploadImage: Public URL data:", urlData);
@@ -672,7 +656,7 @@ export class VenuesApiController extends Controller<VenuesData> {
    // Helper method to get related data separately
    private async getRelatedData(client: SupabaseClient, venueItem: any): Promise<any> {
     if (!venueItem) {
-      return { venue_category: null, contact: null, image_id: null, attributes: null };
+      return { venue_category: null, contact: null, image_featured: null, attributes: null };
     }
 
     const promises = [];
@@ -748,7 +732,7 @@ export class VenuesApiController extends Controller<VenuesData> {
     }
 
     // Get image data from storage
-    if (venueItem.image_id) {
+    if (venueItem.image_featured_id) {
       promises.push(
         (async () => {
           try {
@@ -758,14 +742,14 @@ export class VenuesApiController extends Controller<VenuesData> {
               .schema('storage')
               .from('objects')
               .select('id, name, metadata')
-              .eq('id', venueItem.image_id)
+              .eq('id', venueItem.image_featured_id)
               .single();
             
             if (error) {
               console.error("getRelatedData: Error querying storage objects:", error);
               // Try to list files in the bucket to find the one with matching ID
               const { data: files, error: listError } = await adminClient.storage
-                .from('venues-images')
+                .from('venue-images')
                 .list('', {
                   limit: 1000,
                   offset: 0
@@ -774,23 +758,23 @@ export class VenuesApiController extends Controller<VenuesData> {
               if (!listError && files) {
                 // Find file where the metadata contains our UUID or the filename contains our UUID
                 const matchingFile = files.find(file => {
-                  return file.id === venueItem.image_id || 
-                         file.name.includes(venueItem.image_id);
+                  return file.id === venueItem.image_featured_id || 
+                         file.name.includes(venueItem.image_featured_id);
                 });
                 
                 if (matchingFile) {
-                  return { image_id: matchingFile };
+                  return { image_featured: matchingFile };
                 }
               }
               
-              console.log("getRelatedData: Could not find file for UUID:", venueItem.image_id);
-              return { image_id: null, image_error: "Image file not found" };
+              console.log("getRelatedData: Could not find file for UUID:", venueItem.image_featured_id);
+              return { image_featured: null, image_error: "Image file not found" };
             }
             
-            return { image_id: data };
+            return { image_featured: data };
           } catch (err) {
             console.error("getRelatedData: Exception querying storage:", err);
-            return { image_id: null, image_error: err instanceof Error ? err.message : String(err) };
+            return { image_featured: null, image_error: err instanceof Error ? err.message : String(err) };
           }
         })()
       );
@@ -830,12 +814,12 @@ export class VenuesApiController extends Controller<VenuesData> {
     if (uploadedImagePath) {
       // For just-uploaded images, use the provided path
       const supabaseUrl = Deno.env.get('SUPABASE_URL');
-      enriched.image_url = `${supabaseUrl}/storage/v1/object/public/venues-images/${uploadedImagePath}`;
-    } else if (venueItem.image_id && relatedData.image_id?.name) {
+      enriched.image_url = `${supabaseUrl}/storage/v1/object/public/venue-images/${uploadedImagePath}`;
+    } else if (venueItem.image_featured_id && relatedData.image_featured?.name) {
       // image_featured_id is a UUID, use the name from storage objects table
       const supabaseUrl = Deno.env.get('SUPABASE_URL');
-      enriched.image_url = `${supabaseUrl}/storage/v1/object/public/venues-images/${relatedData.image_id.name}`;
-    } else if (venueItem.image_id && relatedData.image_error) {
+      enriched.image_url = `${supabaseUrl}/storage/v1/object/public/venue-images/${relatedData.image_featured.name}`;
+    } else if (venueItem.image_featured_id && relatedData.image_error) {
       // Add error information if image lookup failed
       enriched.image_error = relatedData.image_error;
     }
@@ -1246,91 +1230,26 @@ export class VenuesApiController extends Controller<VenuesData> {
     }
 
     // Prepare data for insertion
-    const venueData: Record<string, any> = {};
-
-    // Add string fields if provided
-    if (data.name !== undefined) {
-      venueData.name = data.name ? data.name.trim() : null;
-    }
-    if (data.description !== undefined) {
-      venueData.description = data.description ? data.description.trim() : null;
-    }
-    if (data.location_latitude !== undefined) {
-      venueData.location_latitude = data.location_latitude ? data.location_latitude.trim() : null;
-    }
-    if (data.location_longitude !== undefined) {
-      venueData.location_longitude = data.location_longitude ? data.location_longitude.trim() : null;
-    }
-    if (data.address !== undefined) {
-      venueData.address = data.address ? data.address.trim() : null;
-    }
-    if (data.phone_no !== undefined) {
-      venueData.phone_no = data.phone_no ? data.phone_no.trim() : null;
-    }
-    if (data.email !== undefined) {
-      venueData.email = data.email ? data.email.trim() : null;
-    }
-
-    if (data.order_display !== undefined && data.order_display !== null) {
-      venueData.order_display = data.order_display;
-    }
-
-    // Add UUID fields if provided
-    if (data.contact_id !== undefined) {
-      venueData.contact_id = data.contact_id || null;
-    }
-    if (data.venue_category_id !== undefined) {
-      if (data.venue_category_id) {
-        // Normalize to array format for database storage
-        venueData.venue_category_id = this.normalizeVenueCategoryId(data.venue_category_id);
-      } else {
-        venueData.venue_category_id = null;
-      }
-    }
-    if (data.attribute_ids !== undefined) {
-      if (data.attribute_ids) {
-        // Normalize to array format for database storage
-        venueData.attribute_ids = this.normalizeAttributeIds(data.attribute_ids);
-      } else {
-        venueData.attribute_ids = null;
-      }
-    }
-  
-    // Add boolean fields if provided
-    if (data.is_active !== undefined) {
-      venueData.is_active = this.convertBooleanValue(data.is_active);
-    }
-    if (data.image_id !== undefined) {
-      venueData.image_id = data.image_id;
-    }
-    if (data.gallery_id !== undefined) {
-      venueData.gallery_id = data.gallery_id;
-    }
-
-    // Add business hours if provided
-    if (data.business_hours !== undefined) {
-      try {
-        venueData.business_hours = this.processBusinessHours(data.business_hours);
-      } catch (error) {
-        return Promise.resolve(ResponseService.error(
-          "Business hours validation failed",
-          "VALIDATION_ERROR",
-          400,
-          { error: error.message },
-          ResponseType.API,
-        ));
-      }
-    }
-
-    // If an image was uploaded, store its UUID in image_featured_id
-    if (imageStorageId) {
-      venueData.image_id = imageStorageId;
-    }
+    const venueData: Partial<VenuesData> = {
+      name: data.name?.trim() || undefined,
+      description: data.description?.trim() || undefined,
+      contact_id: data.contact_id || undefined,
+      venue_category_id: data.venue_category_id || undefined,
+      attribute_ids: data.attribute_ids || undefined,
+      location_latitude: data.location_latitude?.trim() || undefined,
+      location_longitude: data.location_longitude?.trim() || undefined,
+      phone_no: data.phone_no?.trim() || undefined,
+      email: data.email?.trim() || undefined,
+      address: data.address?.trim() || undefined,
+      order_display: data.order_display || undefined,
+      is_active: data.is_active || undefined,
+      business_hours: this.processBusinessHours(data.business_hours) || undefined,
+      image_featured_id: imageStorageId || data.image_featured_id || undefined,
+    };
 
     console.log("API: Creating new venue", venueData);
     console.log("API: imageStorageId value:", imageStorageId);
     console.log("API: imageStoragePath value:", imageStoragePath);
-
 
     return client
       .from("venues")
@@ -1456,11 +1375,8 @@ export class VenuesApiController extends Controller<VenuesData> {
       venueData.is_active = this.convertBooleanValue(data.is_active);
     }
 
-    if (data.image_id !== undefined) {
-      venueData.image_id = data.image_id;
-    }
-    if (data.gallery_id !== undefined) {
-      venueData.gallery_id = data.gallery_id;
+    if (data.image_featured_id !== undefined) {
+      venueData.image_featured_id = data.image_featured_id;
     }
 
     // Add business hours if provided
@@ -1480,7 +1396,7 @@ export class VenuesApiController extends Controller<VenuesData> {
 
     // If an image was uploaded, store its UUID in image_featured_id
     if (imageStorageId) {
-      venueData.image_id = imageStorageId;
+      venueData.image_featured_id = imageStorageId;
     }
 
     console.log(`API: Updating venue with id: ${id}`, venueData);
