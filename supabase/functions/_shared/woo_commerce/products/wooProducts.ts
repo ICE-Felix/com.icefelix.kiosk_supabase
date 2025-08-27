@@ -807,4 +807,91 @@ export class WooProducts {
     ): Promise<WooProduct[]> {
         return await this.getAllProducts({ ...query, sku });
     }
+
+    /**
+     * Check stock availability for a list of product and quantity pairs
+     * Returns whether all are fulfillable and which are not, including available quantity
+     */
+    static async checkStockAvailability(
+        items: Array<{ product_id: number; quantity: number }>,
+    ): Promise<{
+        all_in_stock: boolean;
+        not_fullfilable: Array<{
+            product_id: number;
+            in_stock_quantity: number;
+        }>;
+    }> {
+        if (!items || items.length === 0) {
+            return { all_in_stock: true, not_fullfilable: [] };
+        }
+
+        const uniqueIds = Array.from(new Set(items.map((i) => i.product_id)));
+
+        // Fetch products in one or more requests if needed (per_page capped to 100 typically)
+        const fetchedProducts: WooProduct[] = [];
+        const chunkSize = 100;
+        for (let i = 0; i < uniqueIds.length; i += chunkSize) {
+            const chunk = uniqueIds.slice(i, i + chunkSize);
+            const chunkProducts = await this.getAllProducts({
+                include: chunk,
+                per_page: Math.min(chunk.length, chunkSize),
+                page: 1,
+            });
+            fetchedProducts.push(...chunkProducts);
+        }
+
+        const idToProduct = new Map<number, WooProduct>();
+        for (const p of fetchedProducts) idToProduct.set(p.id, p);
+
+        const notFullfilable: Array<{
+            product_id: number;
+            in_stock_quantity: number;
+        }> = [];
+
+        for (const item of items) {
+            const product = idToProduct.get(item.product_id);
+
+            // If product not found, treat as zero stock
+            if (!product) {
+                notFullfilable.push({
+                    product_id: item.product_id,
+                    in_stock_quantity: 0,
+                });
+                continue;
+            }
+
+            // Determine available quantity
+            const manageStock = !!product.manage_stock;
+            const backordersAllowed = !!product.backorders_allowed;
+            const isInStock = product.stock_status === StockStatus.IN_STOCK;
+            const rawQty = typeof product.stock_quantity === "number" ? product.stock_quantity : 0;
+
+            let available: number;
+            if (manageStock) {
+                // If managing stock and backorders are allowed, treat as fulfillable
+                if (backordersAllowed) {
+                    available = Number.POSITIVE_INFINITY;
+                } else {
+                    available = Math.max(0, rawQty);
+                }
+            } else {
+                // Not managing stock: rely on stock_status only
+                available = isInStock ? Number.POSITIVE_INFINITY : 0;
+            }
+
+            const fulfillable = item.quantity <= available;
+            if (!fulfillable) {
+                const inStockQtyForReport = manageStock ? Math.max(0, rawQty) : 0;
+                notFullfilable.push({
+                    product_id: item.product_id,
+                    in_stock_quantity: inStockQtyForReport,
+                });
+            }
+        }
+
+        return {
+            all_in_stock: notFullfilable.length === 0,
+            not_fullfilable: notFullfilable,
+        };
+    }
 }
