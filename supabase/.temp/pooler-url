@@ -1,1 +1,1 @@
-postgres://postgres:[YOUR-PASSWORD]@db.ffdvlfpwvtkttfbltuue.supabase.co:6543/postgres
+postgresql://postgres.ffdvlfpwvtkttfbltuue:[YOUR-PASSWORD]@aws-0-eu-central-1.pooler.supabase.com:6543/postgres

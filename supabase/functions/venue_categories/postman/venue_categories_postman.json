@@ -1,10 +1,10 @@
 {
 	"info": {
-		"_postman_id": "venue-categories-crud-collection",
-		"name": "Venue Categories CRUD",
+		"_postman_id": "venue-categories-collection-uuid",
+		"name": "Venue Categories API",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-		"_exporter_id": "venue-categories-api",
-		"description": "Complete CRUD operations for Venue Categories API"
+		"_exporter_id": "27238487",
+		"_collection_link": "https://wsd-dev.postman.co/workspace/FlutterDev.io~cabac013-b4ed-4870-a075-60a7133ede7d/collection/27238487-venue-categories-collection-uuid?action=share&source=collection_link&creator=27238487"
 	},
 	"item": [
 		{
@@ -48,7 +48,57 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{ \"email\": \"{{user}}\", \"password\": \"{{pass}}\"}"
+							"raw": "{ \"email\": \"test@icefelix.com\", \"password\": \"12qwaszx\"}"
+						},
+						"url": {
+							"raw": "{{url}}/auth/v1/token?grant_type=password",
+							"host": [
+								"{{url}}"
+							],
+							"path": [
+								"auth",
+								"v1",
+								"token"
+							],
+							"query": [
+								{
+									"key": "grant_type",
+									"value": "password"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh token",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{apikey}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"email\": \"test@icefelix.com\", \"password\": \"12qwaszx\"}"
 						},
 						"url": {
 							"raw": "{{url}}/auth/v1/token?grant_type=password",
@@ -185,164 +235,26 @@
 							"response": []
 						},
 						{
-							"name": "Get by ID",
+							"name": "Get All Hierarchical",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"if (pm.response.json().data && pm.response.json().data.length > 0) {",
+											"    pm.environment.set(\"venue_category_uuid\", pm.response.json().data[0].id);",
+											"}"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disableBodyPruning": true
+							},
 							"request": {
 								"method": "GET",
-								"header": [
-									{
-										"key": "apikey",
-										"value": "{{apikey}}",
-										"type": "text"
-									},
-									{
-										"key": "Authorization",
-										"value": "Bearer {{token}}",
-										"type": "text"
-									},
-									{
-										"key": "Content-Type",
-										"value": "application/json",
-										"type": "text"
-									},
-									{
-										"key": "Accept",
-										"value": "application/json",
-										"type": "text"
-									},
-									{
-										"key": "x-client-type",
-										"value": "api",
-										"type": "text"
-									}
-								],
-								"url": {
-									"raw": "{{url}}/functions/v1/venue_categories/{{venue_category_uuid}}",
-									"host": [
-										"{{url}}"
-									],
-									"path": [
-										"functions",
-										"v1",
-										"venue_categories",
-										"{{venue_category_uuid}}"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Create",
-							"request": {
-								"method": "POST",
-								"header": [
-									{
-										"key": "apikey",
-										"value": "{{apikey}}",
-										"type": "text"
-									},
-									{
-										"key": "Authorization",
-										"value": "Bearer {{token}}",
-										"type": "text"
-									},
-									{
-										"key": "Content-Type",
-										"value": "application/json",
-										"type": "text"
-									},
-									{
-										"key": "Accept",
-										"value": "application/json",
-										"type": "text"
-									},
-									{
-										"key": "x-client-type",
-										"value": "api",
-										"type": "text"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"name\": \"Vacanta\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{url}}/functions/v1/venue_categories",
-									"host": [
-										"{{url}}"
-									],
-									"path": [
-										"functions",
-										"v1",
-										"venue_categories"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Update",
-							"request": {
-								"method": "PUT",
-								"header": [
-									{
-										"key": "apikey",
-										"value": "{{apikey}}",
-										"type": "text"
-									},
-									{
-										"key": "Authorization",
-										"value": "Bearer {{token}}",
-										"type": "text"
-									},
-									{
-										"key": "Content-Type",
-										"value": "application/json",
-										"type": "text"
-									},
-									{
-										"key": "Accept",
-										"value": "application/json",
-										"type": "text"
-									},
-									{
-										"key": "x-client-type",
-										"value": "api",
-										"type": "text"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"name\": \"Restaurante\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{url}}/functions/v1/venue_categories/{{venue_category_uuid}}",
-									"host": [
-										"{{url}}"
-									],
-									"path": [
-										"functions",
-										"v1",
-										"venue_categories",
-										"{{venue_category_uuid}}"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Delete",
-							"request": {
-								"method": "DELETE",
 								"header": [
 									{
 										"key": "apikey",
@@ -380,6 +292,57 @@
 									}
 								},
 								"url": {
+									"raw": "{{url}}/functions/v1/venue_categories?hierarchical=true",
+									"host": [
+										"{{url}}"
+									],
+									"path": [
+										"functions",
+										"v1",
+										"venue_categories"
+									],
+									"query": [
+										{
+											"key": "hierarchical",
+											"value": "true"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get by ID",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "apikey",
+										"value": "{{apikey}}",
+										"type": "text"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "x-client-type",
+										"value": " api",
+										"type": "text"
+									}
+								],
+								"url": {
 									"raw": "{{url}}/functions/v1/venue_categories/{{venue_category_uuid}}",
 									"host": [
 										"{{url}}"
@@ -389,6 +352,307 @@
 										"v1",
 										"venue_categories",
 										"{{venue_category_uuid}}"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Parent Category",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"if (pm.response.json().success && pm.response.json().data) {",
+											"    pm.environment.set(\"parent_category_uuid\", pm.response.json().data.id);",
+											"}"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "apikey",
+										"value": "{{apikey}}",
+										"type": "text"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "x-client-type",
+										"value": " api",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Restaurants\",\n  \"parent_id\": null\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}/functions/v1/venue_categories",
+									"host": [
+										"{{url}}"
+									],
+									"path": [
+										"functions",
+										"v1",
+										"venue_categories"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Child Category",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"if (pm.response.json().success && pm.response.json().data) {",
+											"    pm.environment.set(\"child_category_uuid\", pm.response.json().data.id);",
+											"}"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "apikey",
+										"value": "{{apikey}}",
+										"type": "text"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "x-client-type",
+										"value": " api",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Italian Cuisine\",\n  \"parent_id\": \"{{parent_category_uuid}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}/functions/v1/venue_categories",
+									"host": [
+										"{{url}}"
+									],
+									"path": [
+										"functions",
+										"v1",
+										"venue_categories"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "apikey",
+										"value": "{{apikey}}",
+										"type": "text"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "x-client-type",
+										"value": " api",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Fine Dining Restaurants\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}/functions/v1/venue_categories/{{parent_category_uuid}}",
+									"host": [
+										"{{url}}"
+									],
+									"path": [
+										"functions",
+										"v1",
+										"venue_categories",
+										"{{parent_category_uuid}}"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Child Category",
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "apikey",
+										"value": "{{apikey}}",
+										"type": "text"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "x-client-type",
+										"value": " api",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}/functions/v1/venue_categories/{{child_category_uuid}}",
+									"host": [
+										"{{url}}"
+									],
+									"path": [
+										"functions",
+										"v1",
+										"venue_categories",
+										"{{child_category_uuid}}"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Parent Category",
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "apikey",
+										"value": "{{apikey}}",
+										"type": "text"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "x-client-type",
+										"value": " api",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}/functions/v1/venue_categories/{{parent_category_uuid}}",
+									"host": [
+										"{{url}}"
+									],
+									"path": [
+										"functions",
+										"v1",
+										"venue_categories",
+										"{{parent_category_uuid}}"
 									]
 								}
 							},
@@ -411,17 +675,17 @@
 									},
 									{
 										"key": "Content-Type",
-										"value": "application/json",
+										"value": " application/json",
 										"type": "text"
 									},
 									{
 										"key": "Accept",
-										"value": "application/json",
+										"value": " application/json",
 										"type": "text"
 									},
 									{
 										"key": "x-client-type",
-										"value": "api",
+										"value": " api",
 										"type": "text"
 									}
 								],
@@ -456,57 +720,17 @@
 									},
 									{
 										"key": "Content-Type",
-										"value": "application/json",
+										"value": " application/json",
 										"type": "text"
 									},
 									{
 										"key": "Accept",
-										"value": "application/json",
+										"value": " application/json",
 										"type": "text"
 									},
 									{
 										"key": "x-client-type",
-										"value": "api",
-										"type": "text"
-									}
-								],
-								"url": {
-									"raw": "{{url}}/functions/v1/venue_categories",
-									"host": [
-										"{{url}}"
-									],
-									"path": [
-										"functions",
-										"v1",
-										"venue_categories"
-									]
-								}
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "Web",
-					"item": [
-						{
-							"name": "Get All (Web)",
-							"request": {
-								"method": "GET",
-								"header": [
-									{
-										"key": "apikey",
-										"value": "{{apikey}}",
-										"type": "text"
-									},
-									{
-										"key": "Authorization",
-										"value": "Bearer {{token}}",
-										"type": "text"
-									},
-									{
-										"key": "Accept",
-										"value": "text/html",
+										"value": " api",
 										"type": "text"
 									}
 								],
@@ -525,43 +749,7 @@
 							"response": []
 						},
 						{
-							"name": "Get by ID (Web)",
-							"request": {
-								"method": "GET",
-								"header": [
-									{
-										"key": "apikey",
-										"value": "{{apikey}}",
-										"type": "text"
-									},
-									{
-										"key": "Authorization",
-										"value": "Bearer {{token}}",
-										"type": "text"
-									},
-									{
-										"key": "Accept",
-										"value": "text/html",
-										"type": "text"
-									}
-								],
-								"url": {
-									"raw": "{{url}}/functions/v1/venue_categories/{{venue_category_uuid}}",
-									"host": [
-										"{{url}}"
-									],
-									"path": [
-										"functions",
-										"v1",
-										"venue_categories",
-										"{{venue_category_uuid}}"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Create (Web)",
+							"name": "Test Validation - Missing Name",
 							"request": {
 								"method": "POST",
 								"header": [
@@ -582,13 +770,18 @@
 									},
 									{
 										"key": "Accept",
-										"value": "text/html",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "x-client-type",
+										"value": " api",
 										"type": "text"
 									}
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"name\": \"Frumusete\"\n}",
+									"raw": "{\n  \"parent_id\": null\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -610,9 +803,9 @@
 							"response": []
 						},
 						{
-							"name": "Update (Web)",
+							"name": "Test Validation - Invalid Parent ID",
 							"request": {
-								"method": "PUT",
+								"method": "POST",
 								"header": [
 									{
 										"key": "apikey",
@@ -631,13 +824,18 @@
 									},
 									{
 										"key": "Accept",
-										"value": "text/html",
+										"value": " application/json",
+										"type": "text"
+									},
+									{
+										"key": "x-client-type",
+										"value": " api",
 										"type": "text"
 									}
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"name\": \"Magazine\"\n}",
+									"raw": "{\n  \"name\": \"Test Category\",\n  \"parent_id\": \"invalid-uuid-here\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -645,51 +843,14 @@
 									}
 								},
 								"url": {
-									"raw": "{{url}}/functions/v1/venue_categories/{{venue_category_uuid}}",
+									"raw": "{{url}}/functions/v1/venue_categories",
 									"host": [
 										"{{url}}"
 									],
 									"path": [
 										"functions",
 										"v1",
-										"venue_categories",
-										"{{venue_category_uuid}}"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Delete (Web)",
-							"request": {
-								"method": "DELETE",
-								"header": [
-									{
-										"key": "apikey",
-										"value": "{{apikey}}",
-										"type": "text"
-									},
-									{
-										"key": "Authorization",
-										"value": "Bearer {{token}}",
-										"type": "text"
-									},
-									{
-										"key": "Accept",
-										"value": "text/html",
-										"type": "text"
-									}
-								],
-								"url": {
-									"raw": "{{url}}/functions/v1/venue_categories/{{venue_category_uuid}}",
-									"host": [
-										"{{url}}"
-									],
-									"path": [
-										"functions",
-										"v1",
-										"venue_categories",
-										"{{venue_category_uuid}}"
+										"venue_categories"
 									]
 								}
 							},
@@ -704,10 +865,6 @@
 		{
 			"key": "terminal.token",
 			"value": ""
-		},
-		{
-			"key": "venue_category_uuid",
-			"value": ""
 		}
 	]
-} 
+}
