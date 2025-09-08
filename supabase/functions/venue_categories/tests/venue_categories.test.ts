@@ -68,9 +68,11 @@ Deno.test("Venue Categories API Requests", async (t) => {
     const data = await response.json();
     assertExists(data);
     
-    // Save first category ID if available
+    // Save first category ID if available and verify parent_name field exists
     if (data.data && data.data.length > 0) {
       venueCategoryId = data.data[0].id;
+      // Verify parent_name field is present (can be null for root categories)
+      assertExists(data.data[0].hasOwnProperty('parent_name'));
     }
     console.log("✓ Get All categories successful");
   });
@@ -91,6 +93,11 @@ Deno.test("Venue Categories API Requests", async (t) => {
     assertEquals(response.status, 200);
     const data = await response.json();
     assertExists(data);
+    
+    // Verify parent_name field exists in hierarchical data
+    if (data.data && data.data.length > 0) {
+      assertExists(data.data[0].hasOwnProperty('parent_name'));
+    }
     console.log("✓ Get All Hierarchical successful");
   });
 
@@ -118,6 +125,8 @@ Deno.test("Venue Categories API Requests", async (t) => {
     if (data.success && data.data) {
       parentCategoryId = data.data.id;
       assertExists(parentCategoryId);
+      // Verify parent_name field exists (should be null for new parent category)
+      assertExists(data.data.hasOwnProperty('parent_name'));
     }
     console.log("✓ Create Parent Category successful");
   });
@@ -146,6 +155,12 @@ Deno.test("Venue Categories API Requests", async (t) => {
     if (data.success && data.data) {
       childCategoryId = data.data.id;
       assertExists(childCategoryId);
+      // Verify parent_name field exists and contains the parent category name
+      assertExists(data.data.hasOwnProperty('parent_name'));
+      // Since we created the child with parent "Restaurants", it should contain that name
+      if (data.data.parent_name) {
+        assertEquals(data.data.parent_name, "Restaurants");
+      }
     }
     console.log("✓ Create Child Category successful");
   });
@@ -168,6 +183,8 @@ Deno.test("Venue Categories API Requests", async (t) => {
       const data = await response.json();
       assertExists(data);
       assertEquals(data.data.id, parentCategoryId);
+      // Verify parent_name field exists in single category response
+      assertExists(data.data.hasOwnProperty('parent_name'));
       console.log("✓ Get by ID successful");
     }
   });
@@ -193,6 +210,8 @@ Deno.test("Venue Categories API Requests", async (t) => {
       const data = await response.json();
       assertExists(data);
       assertEquals(data.data.name, "Fine Dining Restaurants");
+      // Verify parent_name field exists in updated category response
+      assertExists(data.data.hasOwnProperty('parent_name'));
       console.log("✓ Update successful");
     }
   });

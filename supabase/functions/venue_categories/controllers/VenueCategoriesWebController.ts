@@ -6,6 +6,7 @@ import { Controller } from "../../_shared/controllers/Controller.ts";
 interface VenueCategoryResourceData {
   name: string;
   parent_id?: string | null;
+  parent_name?: string | null;
   [key: string]: unknown;
 }
 
