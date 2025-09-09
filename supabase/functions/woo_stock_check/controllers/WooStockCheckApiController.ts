@@ -1,7 +1,7 @@
 import { ResponseService } from "../../_shared/services/ResponseService.ts";
 import { ResponseType } from "../../_shared/services/ErrorsService.ts";
 import { Controller } from "../../_shared/controllers/Controller.ts";
-import { WooProducts } from "../../_shared/woo_commerce/products/wooProducts.ts";
+import { WooRaw } from "../../_shared/woo_commerce/wooRaw.ts";
 
 interface StockCheckItem {
   product_id: number;
@@ -13,18 +13,26 @@ interface StockCheckRequestBody {
   [key: string]: unknown;
 }
 
-export class WooStockCheckApiController extends Controller<StockCheckRequestBody | StockCheckItem[]> {
-  private parseItems(body: StockCheckRequestBody | StockCheckItem[] | unknown): StockCheckItem[] {
+export class WooStockCheckApiController
+  extends Controller<StockCheckRequestBody | StockCheckItem[]> {
+  private parseItems(
+    body: StockCheckRequestBody | StockCheckItem[] | unknown,
+  ): StockCheckItem[] {
     if (Array.isArray(body)) {
       return body as StockCheckItem[];
     }
-    if (body && typeof body === "object" && Array.isArray((body as StockCheckRequestBody).items)) {
+    if (
+      body && typeof body === "object" &&
+      Array.isArray((body as StockCheckRequestBody).items)
+    ) {
       return (body as StockCheckRequestBody).items as StockCheckItem[];
     }
     return [];
   }
 
-  private validateItems(items: StockCheckItem[]): { isValid: boolean; errors: string[] } {
+  private validateItems(
+    items: StockCheckItem[],
+  ): { isValid: boolean; errors: string[] } {
     const errors: string[] = [];
     if (!Array.isArray(items) || items.length === 0) {
       errors.push("items must be a non-empty array");
@@ -55,17 +63,20 @@ export class WooStockCheckApiController extends Controller<StockCheckRequestBody
     return { isValid: errors.length === 0, errors };
   }
 
-  override async get(_id?: string, _req?: Request): Promise<Response> {
-    return ResponseService.error(
+  override get(_id?: string, _req?: Request): Promise<Response> {
+    return Promise.resolve(ResponseService.error(
       "Method not allowed",
       "METHOD_NOT_ALLOWED",
       405,
       undefined,
       ResponseType.API,
-    );
+    ));
   }
 
-  override async post(data: StockCheckRequestBody | StockCheckItem[], _req?: Request): Promise<Response> {
+  override async post(
+    data: StockCheckRequestBody | StockCheckItem[],
+    _req?: Request,
+  ): Promise<Response> {
     this.logAction("WooStockCheckAPI POST", { data });
 
     try {
@@ -81,7 +92,9 @@ export class WooStockCheckApiController extends Controller<StockCheckRequestBody
         );
       }
 
-      const result = await WooProducts.checkStockAvailability(items);
+      // Call WooCommerce stock verification endpoint via pass-through
+      const payload = { cart_items: items };
+      const result = await WooRaw.post<unknown>("/stock/verify-cart", payload);
       return ResponseService.success(result, 200, undefined, ResponseType.API);
     } catch (error) {
       return ResponseService.error(
@@ -94,23 +107,27 @@ export class WooStockCheckApiController extends Controller<StockCheckRequestBody
     }
   }
 
-  override async put(_id: string, _data: StockCheckRequestBody | StockCheckItem[], _req?: Request): Promise<Response> {
-    return ResponseService.error(
+  override put(
+    _id: string,
+    _data: StockCheckRequestBody | StockCheckItem[],
+    _req?: Request,
+  ): Promise<Response> {
+    return Promise.resolve(ResponseService.error(
       "Method not allowed",
       "METHOD_NOT_ALLOWED",
       405,
       undefined,
       ResponseType.API,
-    );
+    ));
   }
 
-  override async delete(_id: string, _req?: Request): Promise<Response> {
-    return ResponseService.error(
+  override delete(_id: string, _req?: Request): Promise<Response> {
+    return Promise.resolve(ResponseService.error(
       "Method not allowed",
       "METHOD_NOT_ALLOWED",
       405,
       undefined,
       ResponseType.API,
-    );
+    ));
   }
 }
