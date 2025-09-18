@@ -67,6 +67,8 @@ export class EventsApiController extends Controller<EventsData> {
       event_type_id: url.searchParams.get("event_type_id") || undefined,
       venue_id: url.searchParams.get("venue_id") || undefined,
       search: url.searchParams.get("search") || undefined,
+      start: url.searchParams.get("start") || undefined,
+      end: url.searchParams.get("end") || undefined,
       limit: url.searchParams.get("limit")
         ? parseInt(url.searchParams.get("limit")!, 10)
         : undefined,
@@ -92,6 +94,8 @@ export class EventsApiController extends Controller<EventsData> {
             event_type_id: query.event_type_id,
             venue_id: query.venue_id,
             search: query.search,
+            start: query.start,
+            end: query.end,
           },
         },
         ResponseType.API,

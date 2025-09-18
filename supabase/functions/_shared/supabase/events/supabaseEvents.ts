@@ -27,6 +27,8 @@ export interface EventsQuery {
     event_type_id?: string;
     venue_id?: string;
     search?: string;
+    start?: string;
+    end?: string;
     limit?: number;
     offset?: number;
     page?: number;
@@ -57,13 +59,19 @@ export class SupabaseEventsService {
 
     static async list(
         client: SupabaseClient,
-        q: EventsQuery,
+        query: EventsQuery,
     ): Promise<{ data: EventRow[]; pagination: PaginationMeta }> {
-        const limit = q.limit && q.limit > 0 && q.limit <= 100 ? q.limit : 20;
-        const page = q.page && q.page >= 1
-            ? q.page
-            : (q.offset !== undefined ? Math.floor(q.offset / limit) + 1 : 1);
-        const offset = q.offset !== undefined ? q.offset : (page - 1) * limit;
+        const limit = query.limit && query.limit > 0 && query.limit <= 100
+            ? query.limit
+            : 20;
+        const page = query.page && query.page >= 1
+            ? query.page
+            : (query.offset !== undefined
+                ? Math.floor(query.offset / limit) + 1
+                : 1);
+        const offset = query.offset !== undefined
+            ? query.offset
+            : (page - 1) * limit;
 
         let countQuery = client
             .from("events")
@@ -75,16 +83,24 @@ export class SupabaseEventsService {
             .select("*")
             .is("deleted_at", null);
 
-        if (q.event_type_id) {
-            countQuery = countQuery.eq("event_type_id", q.event_type_id);
-            dataQuery = dataQuery.eq("event_type_id", q.event_type_id);
+        if (query.event_type_id) {
+            countQuery = countQuery.eq("event_type_id", query.event_type_id);
+            dataQuery = dataQuery.eq("event_type_id", query.event_type_id);
         }
-        if (q.venue_id) {
-            countQuery = countQuery.eq("venue_id", q.venue_id);
-            dataQuery = dataQuery.eq("venue_id", q.venue_id);
+        if (query.venue_id) {
+            countQuery = countQuery.eq("venue_id", query.venue_id);
+            dataQuery = dataQuery.eq("venue_id", query.venue_id);
         }
-        if (q.search && q.search.trim().length > 0) {
-            const pattern = `%${q.search.trim()}%`;
+        if (query.start) {
+            countQuery = countQuery.gte("start", query.start);
+            dataQuery = dataQuery.gte("start", query.start);
+        }
+        if (query.end) {
+            countQuery = countQuery.lte("end", query.end);
+            dataQuery = dataQuery.lte("end", query.end);
+        }
+        if (query.search && query.search.trim().length > 0) {
+            const pattern = `%${query.search.trim()}%`;
             try {
                 // PostgREST OR syntax
                 countQuery = countQuery.or(
@@ -139,6 +155,8 @@ export class SupabaseEventsService {
             capacity: trimOrNull(payload.capacity ?? null),
             status: trimOrNull(payload.status ?? null),
             event_image_id: payload.event_image_id ?? null,
+            start: payload.start ?? null,
+            end: payload.end ?? null,
         };
 
         const { data, error } = await client
@@ -200,6 +218,8 @@ export class SupabaseEventsService {
         set("capacity", changes.capacity);
         set("status", changes.status);
         set("event_image_id", changes.event_image_id);
+        set("start", changes.start);
+        set("end", changes.end);
 
         const { data, error } = await client
             .from("events")
@@ -383,9 +403,9 @@ export class SupabaseEventsService {
 
     static async listEnriched(
         client: SupabaseClient,
-        q: EventsQuery,
+        query: EventsQuery,
     ): Promise<{ data: EnrichedEvent[]; pagination: PaginationMeta }> {
-        const { data, pagination } = await this.list(client, q);
+        const { data, pagination } = await this.list(client, query);
         const enriched = await Promise.all(
             data.map((row) => this.enrichEventRow(client, row)),
         );
