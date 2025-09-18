@@ -6,13 +6,13 @@ import { AuthenticationService } from "../../_shared/services/AuthenticationServ
 // Define resource data interface
 interface EventTypesResourceData {
   name: string;
-  is_active: boolean;
+  is_active: boolean | string | number;
   [key: string]: unknown;
 }
 
-export class EventTypesApiController extends Controller<EventTypesResourceData> {
-  
-    // Validation method
+export class EventTypesApiController
+  extends Controller<EventTypesResourceData> {
+  // Validation method
   private validateEventTypesData(
     data: EventTypesResourceData,
   ): { isValid: boolean; errors: string[] } {
@@ -26,21 +26,23 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
       errors.push("name is required and must be a non-empty string");
     }
 
-        // Validate boolean fields if provided
-    if (data.is_active !== undefined) {
-      if (typeof data.is_active !== "boolean" && 
-          typeof data.is_active !== "string" && 
-          typeof data.is_active !== "number") {
-        errors.push("is_active must be a boolean, string ('1'/'0'/'true'/'false'), or number (1/0)");
-      } else if (typeof data.is_active === "string" && 
-                 data.is_active !== "1" && 
-                 data.is_active !== "0" &&
-                 data.is_active.toLowerCase() !== "true" &&
-                 data.is_active.toLowerCase() !== "false") {
-        errors.push("is_active string value must be '1', '0', 'true', or 'false'");
-      } else if (typeof data.is_active === "number" && 
-                 data.is_active !== 1 && 
-                 data.is_active !== 0) {
+    // Validate boolean-like field
+    const v = data.is_active;
+    if (v !== undefined) {
+      const isBoolLike = typeof v === "boolean" || typeof v === "string" ||
+        typeof v === "number";
+      if (!isBoolLike) {
+        errors.push(
+          "is_active must be a boolean, string ('1'/'0'/'true'/'false'), or number (1/0)",
+        );
+      } else if (typeof v === "string") {
+        const s = v.toLowerCase();
+        if (s !== "1" && s !== "0" && s !== "true" && s !== "false") {
+          errors.push(
+            "is_active string value must be '1', '0', 'true', or 'false'",
+          );
+        }
+      } else if (typeof v === "number" && v !== 1 && v !== 0) {
         errors.push("is_active number value must be 1 or 0");
       }
     }
@@ -67,21 +69,22 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
       }
     }
 
-    // Validate boolean fields if provided
     if (data.is_active !== undefined) {
-      if (typeof data.is_active !== "boolean" && 
-          typeof data.is_active !== "string" && 
-          typeof data.is_active !== "number") {
-        errors.push("is_active must be a boolean, string ('1'/'0'/'true'/'false'), or number (1/0)");
-      } else if (typeof data.is_active === "string" && 
-                 data.is_active !== "1" && 
-                 data.is_active !== "0" &&
-                 data.is_active.toLowerCase() !== "true" &&
-                 data.is_active.toLowerCase() !== "false") {
-        errors.push("is_active string value must be '1', '0', 'true', or 'false'");
-      } else if (typeof data.is_active === "number" && 
-                 data.is_active !== 1 && 
-                 data.is_active !== 0) {
+      const v = data.is_active;
+      const isBoolLike = typeof v === "boolean" || typeof v === "string" ||
+        typeof v === "number";
+      if (!isBoolLike) {
+        errors.push(
+          "is_active must be a boolean, string ('1'/'0'/'true'/'false'), or number (1/0)",
+        );
+      } else if (typeof v === "string") {
+        const s = v.toLowerCase();
+        if (s !== "1" && s !== "0" && s !== "true" && s !== "false") {
+          errors.push(
+            "is_active string value must be '1', '0', 'true', or 'false'",
+          );
+        }
+      } else if (typeof v === "number" && v !== 1 && v !== 0) {
         errors.push("is_active number value must be 1 or 0");
       }
     }
@@ -91,18 +94,14 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
       errors,
     };
   }
-  
+
   // Boolean conversion helper for is_active field
-  private convertBooleanValue(value: any): boolean {
-    if (typeof value === "boolean") {
-      return value;
-    }
+  private convertBooleanValue(value: unknown): boolean {
+    if (typeof value === "boolean") return value;
     if (typeof value === "string") {
       return value === "1" || value.toLowerCase() === "true";
     }
-    if (typeof value === "number") {
-      return value === 1;
-    }
+    if (typeof value === "number") return value === 1;
     return false;
   }
 
@@ -172,7 +171,7 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
   ): Promise<Response> {
     this.logAction("EventTypesAPI POST", { data });
 
-    // Validate news category data
+    // Validate input
     const validation = this.validateEventTypesData(data);
     if (!validation.isValid) {
       return Promise.resolve(ResponseService.error(
@@ -186,13 +185,11 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
 
     const { client } = await AuthenticationService.authenticate(_req!);
 
-    // Prepare data for insertion (trim strings)
     const eventTypeData = {
       name: data.name.trim(),
       is_active: this.convertBooleanValue(data.is_active),
-    };
-
-    console.log("API: Creating new event type", eventTypeData);
+      created_at: new Date().toISOString(),
+    } as const;
 
     return client
       .from("event_types")
@@ -224,7 +221,6 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
   ): Promise<Response> {
     this.logAction("EventTypesAPI PUT", { id, data });
 
-    // Validate news category data (only validates present fields)
     const validation = this.validateEventTypesDataForUpdate(data);
     if (!validation.isValid) {
       return Promise.resolve(ResponseService.error(
@@ -238,25 +234,17 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
 
     const { client } = await AuthenticationService.authenticate(_req!);
 
-    // Prepare data for update (only include fields that were sent)
-    const eventTypeData: Record<string, any> = {
+    const updateData: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     };
-
-    // Only add name field if it was provided in the request
-    if (data.name !== undefined) {
-      eventTypeData.name = data.name.trim();
-    }
-
+    if (data.name !== undefined) updateData.name = data.name.trim();
     if (data.is_active !== undefined) {
-      eventTypeData.is_active = this.convertBooleanValue(data.is_active);
+      updateData.is_active = this.convertBooleanValue(data.is_active);
     }
-
-    console.log(`API: Updating event type with id: ${id}`, eventTypeData);
 
     return client
       .from("event_types")
-      .update(eventTypeData)
+      .update(updateData)
       .eq("id", id)
       .is("deleted_at", null)
       .select()
@@ -284,8 +272,6 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
     this.logAction("EventTypesAPI DELETE", { id });
 
     const { client } = await AuthenticationService.authenticate(_req!);
-
-    console.log(`API: Soft deleting event type with id: ${id}`);
 
     return client
       .from("event_types")

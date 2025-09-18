@@ -76,7 +76,7 @@ export class VenuesApiController extends Controller<VenuesData> {
     } else if (Array.isArray(venue_category_id)) {
       // Array of UUIDs
       if (venue_category_id.length === 0) {
-        errors.push("venue_category_id array cannot be empty");
+        // errors.push("venue_category_id array cannot be empty");
       } else {
         venue_category_id.forEach((uuid, index) => {
           if (typeof uuid !== "string" || !this.isValidUUID(uuid)) {
@@ -1074,13 +1074,16 @@ export class VenuesApiController extends Controller<VenuesData> {
   }
 
   // Helper method to get venues by category id
-  private async getVenuesByCategoryId(client: any, categoryId: string): Promise<any[]> {
+  private async getVenuesByCategoryId(
+    client: any,
+    categoryId: string,
+  ): Promise<any[]> {
     const { data: venues, error } = await client
       .from("venues")
       .select("*")
       .contains("venue_category_id", [categoryId])
       .is("deleted_at", null);
-  
+
     if (error) {
       throw error;
     }
@@ -1135,7 +1138,7 @@ export class VenuesApiController extends Controller<VenuesData> {
       const offsetParam = url.searchParams.get("offset");
       const pageParam = url.searchParams.get("page");
       categoryId = url.searchParams.get("category_id");
-      
+
       if (limitParam) {
         const parsedLimit = parseInt(limitParam, 10);
         if (!isNaN(parsedLimit) && parsedLimit > 0 && parsedLimit <= 100) {
@@ -1506,35 +1509,34 @@ export class VenuesApiController extends Controller<VenuesData> {
     console.log("API: imageStorageId value:", imageStorageId);
     console.log("API: imageStoragePath value:", imageStoragePath);
 
-    return client
+    const { data: insertedData, error } = await client
       .from("venues")
       .insert(venueData)
       .select()
-      .single()
-      .then(async ({ data, error }) => {
-        if (error) {
-          return ResponseService.error(
-            "Error creating venue",
-            error.code,
-            400,
-            error,
-            ResponseType.API,
-          );
-        }
+      .single();
 
-        // Enrich the created data to include image_url and other computed fields
-        const enrichedData = await this.enrichVenueData(
-          client,
-          data,
-          imageStoragePath || undefined,
-        );
+    if (error) {
+      return ResponseService.error(
+        "Error creating venue",
+        error.code,
+        400,
+        error,
+        ResponseType.API,
+      );
+    }
 
-        return ResponseService.created(
-          enrichedData,
-          data.id,
-          ResponseType.API,
-        );
-      });
+    // Enrich the created data to include image_url and other computed fields
+    const enrichedData = await this.enrichVenueData(
+      client,
+      data,
+      imageStoragePath || undefined,
+    );
+
+    return ResponseService.created(
+      enrichedData,
+      insertedData.id,
+      ResponseType.API,
+    );
   }
 
   override async put(
