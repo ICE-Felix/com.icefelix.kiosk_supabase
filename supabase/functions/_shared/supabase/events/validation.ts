@@ -27,6 +27,9 @@ export function validateEventsInsert(
         "email",
         "capacity",
         "status",
+        "address",
+        "location_latitude",
+        "location_longitude",
     ];
 
     for (const key of mustBeStringIfPresent) {
@@ -56,6 +59,29 @@ export function validateEventsInsert(
         !isValidUuid(data["venue_id"])
     ) {
         errors.push("venue_id must be a valid UUID");
+    }
+
+    // Location validation: require either venue_id or location fields
+    const hasVenueId = data["venue_id"] !== undefined &&
+        data["venue_id"] !== null;
+    const hasAddress = data["address"] !== undefined &&
+        data["address"] !== null &&
+        typeof data["address"] === "string" && data["address"].trim() !== "";
+    const hasLatitude = data["location_latitude"] !== undefined &&
+        data["location_latitude"] !== null &&
+        typeof data["location_latitude"] === "string" &&
+        data["location_latitude"].trim() !== "";
+    const hasLongitude = data["location_longitude"] !== undefined &&
+        data["location_longitude"] !== null &&
+        typeof data["location_longitude"] === "string" &&
+        data["location_longitude"].trim() !== "";
+
+    const hasLocationFields = hasAddress && hasLatitude && hasLongitude;
+
+    if (!hasVenueId && !hasLocationFields) {
+        errors.push(
+            "Either venue_id must be provided, or all location fields (address, location_latitude, location_longitude) must be provided",
+        );
     }
 
     return { isValid: errors.length === 0, errors };
@@ -96,6 +122,9 @@ export function validateEventsUpdate(
         "email",
         "capacity",
         "status",
+        "address",
+        "location_latitude",
+        "location_longitude",
     ];
     for (const key of optionalStringFields) {
         if (data[key] !== undefined && typeof data[key] !== "string") {

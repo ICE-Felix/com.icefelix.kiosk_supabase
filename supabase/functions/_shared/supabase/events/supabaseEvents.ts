@@ -157,6 +157,9 @@ export class SupabaseEventsService {
             event_image_id: payload.event_image_id ?? null,
             start: payload.start ?? null,
             end: payload.end ?? null,
+            address: trimOrNull(payload.address ?? null),
+            location_latitude: trimOrNull(payload.location_latitude ?? null),
+            location_longitude: trimOrNull(payload.location_longitude ?? null),
         };
 
         const { data, error } = await client
@@ -220,6 +223,21 @@ export class SupabaseEventsService {
         set("event_image_id", changes.event_image_id);
         set("start", changes.start);
         set("end", changes.end);
+        set("address", changes.address, (v) =>
+            typeof v === "string"
+                ? (v.trim().length > 0 ? v.trim() : null)
+                : v,
+        );
+        set("location_latitude", changes.location_latitude, (v) =>
+            typeof v === "string"
+                ? (v.trim().length > 0 ? v.trim() : null)
+                : v,
+        );
+        set("location_longitude", changes.location_longitude, (v) =>
+            typeof v === "string"
+                ? (v.trim().length > 0 ? v.trim() : null)
+                : v,
+        );
 
         const { data, error } = await client
             .from("events")
@@ -358,6 +376,40 @@ export class SupabaseEventsService {
             .single();
         if (error) return undefined;
         return (data as { name: string | null })?.name || undefined;
+    }
+
+    static async getVenueLocation(
+        client: SupabaseClient,
+        venueId: string | null,
+    ): Promise<{ address: string | null; location_latitude: string | null; location_longitude: string | null } | null> {
+        if (!venueId) return null;
+        const { data, error } = await client
+            .from("venues")
+            .select("address, location_latitude, location_longitude")
+            .eq("id", venueId)
+            .single();
+        if (error) return null;
+        return data as { address: string | null; location_latitude: string | null; location_longitude: string | null };
+    }
+
+    static async resolveLocationData(
+        client: SupabaseClient,
+        payload: { venue_id?: string | null; address?: string | null; location_latitude?: string | null; location_longitude?: string | null },
+    ): Promise<{ address: string | null; location_latitude: string | null; location_longitude: string | null }> {
+        // If venue_id is provided, get location from venue
+        if (payload.venue_id) {
+            const venueLocation = await this.getVenueLocation(client, payload.venue_id);
+            if (venueLocation) {
+                return venueLocation;
+            }
+        }
+        
+        // Otherwise, use location data from payload
+        return {
+            address: trimOrNull(payload.address ?? null),
+            location_latitude: trimOrNull(payload.location_latitude ?? null),
+            location_longitude: trimOrNull(payload.location_longitude ?? null),
+        };
     }
 
     static async enrichEventRow(

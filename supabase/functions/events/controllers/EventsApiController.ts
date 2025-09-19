@@ -14,6 +14,9 @@ type EventRow = _Tables<"events">;
 type EventsData = Partial<EventRow> & {
   image_file?: File | Blob;
   image_base64?: string;
+  address?: string;
+  location_latitude?: string;
+  location_longitude?: string;
 };
 
 type EnrichedEvent = EventRow & {
@@ -127,6 +130,12 @@ export class EventsApiController extends Controller<EventsData> {
 
     const { client } = await AuthenticationService.authenticate(_req!);
 
+    // Resolve location data (from venue or request body)
+    const locationData = await SupabaseEventsService.resolveLocationData(
+      client,
+      data,
+    );
+
     // image upload
     let imagePath: string | null = null;
     let imageId: string | null = null;
@@ -150,6 +159,7 @@ export class EventsApiController extends Controller<EventsData> {
       const created = await SupabaseEventsService.create(client, {
         ...data,
         event_image_id: imageId || data.event_image_id,
+        ...locationData,
       });
       const enriched = await SupabaseEventsService.enrichEventRow(
         client,
@@ -192,6 +202,19 @@ export class EventsApiController extends Controller<EventsData> {
 
     const { client } = await AuthenticationService.authenticate(_req!);
 
+    // Resolve location data (from venue or request body) only if location fields are being updated
+    let locationData = {};
+    if (
+      data.venue_id !== undefined || data.address !== undefined ||
+      data.location_latitude !== undefined ||
+      data.location_longitude !== undefined
+    ) {
+      locationData = await SupabaseEventsService.resolveLocationData(
+        client,
+        data,
+      );
+    }
+
     let imagePath: string | null = null;
     let imageId: string | null = null;
     if (data.image_file || data.image_base64) {
@@ -214,6 +237,7 @@ export class EventsApiController extends Controller<EventsData> {
       const updated = await SupabaseEventsService.update(client, id, {
         ...data,
         event_image_id: imageId || data.event_image_id,
+        ...locationData,
       });
       const enriched = await SupabaseEventsService.enrichEventRow(
         client,
