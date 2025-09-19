@@ -15,6 +15,7 @@ import {
     buildPayloadBase,
     normalizeBoolean,
 } from "../../_shared/utils/payload.ts";
+import { extractPaginationParams } from "../../_shared/utils/pagination.ts";
 
 type VenueProductInsertPayload = _TablesInsert<"venue_products">;
 type VenueProductUpdatePayload = _TablesUpdate<"venue_products">;
@@ -64,21 +65,13 @@ export class VenueProductsApiController
         const url = new URL(_req!.url);
         const venue_id = url.searchParams.get("venue_id") || undefined;
         const search = url.searchParams.get("search") || undefined;
-        const limit = url.searchParams.get("limit")
-            ? parseInt(url.searchParams.get("limit")!, 10)
-            : undefined;
-        const offset = url.searchParams.get("offset")
-            ? parseInt(url.searchParams.get("offset")!, 10)
-            : undefined;
-        const page = url.searchParams.get("page")
-            ? parseInt(url.searchParams.get("page")!, 10)
-            : undefined;
+        const pageParams = extractPaginationParams(url.searchParams);
 
         try {
             const { data, pagination } = await SupabaseVenueProductsService
                 .list(
                     client,
-                    { venue_id, search, limit, offset, page },
+                    { venue_id, search, ...pageParams },
                 );
             return ResponseService.success(
                 data as EnrichedVenueProduct[],
