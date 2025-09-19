@@ -27,25 +27,12 @@ type VenueUpdatePayload = _TablesUpdate<"venues"> & {
   attribute_ids?: string[] | string | null;
 };
 
-function toArrayOrNull(
-  value: string[] | string | null | undefined,
-): string[] | null {
-  if (value === undefined || value === null) return null;
-  if (Array.isArray(value)) return value;
-  return value.trim().length > 0 ? [value.trim()] : null;
-}
-
-function normalizeBoolean(
-  value: boolean | string | number | null | undefined,
-): boolean | null {
-  if (value === undefined || value === null) return null;
-  if (typeof value === "boolean") return value;
-  if (typeof value === "string") {
-    return value === "1" || value.toLowerCase() === "true";
-  }
-  if (typeof value === "number") return value === 1;
-  return null;
-}
+import {
+  applyOverrides,
+  buildPayloadBase,
+  normalizeBoolean,
+  toArrayOrNull,
+} from "../../_shared/utils/payload.ts";
 
 export class VenuesApiController
   extends Controller<VenueInsertPayload | VenueUpdatePayload> {
@@ -179,29 +166,40 @@ export class VenuesApiController
       }
     }
 
-    // Prepare payload according to DB types
-    const payload = {
-      name: data.name?.trim() ?? null,
-      description: data.description?.trim() ?? null,
-      contact_id: data.contact_id ?? null,
-      venue_category_id: toArrayOrNull(data.venue_category_id) ?? null,
-      attribute_ids: toArrayOrNull(data.attribute_ids) ?? null,
-      location_latitude: data.location_latitude?.trim() ?? null,
-      location_longitude: data.location_longitude?.trim() ?? null,
-      address: data.address?.trim() ?? null,
-      phone_no: data.phone_no?.trim() ?? null,
-      email: data.email?.trim() ?? null,
-      order_display: data.order_display ?? null,
-      is_active: normalizeBoolean(data.is_active),
-      business_hours: data.business_hours ?? null,
-      image_featured_id: imageStorageId ?? data.image_featured_id ?? null,
-    } as const;
+    // Build payload base
+    const payloadBase = buildPayloadBase(data as Record<string, unknown>, {
+      exclude: ["image_file", "image_base64"],
+    });
+    // Apply overrides
+    const payloadWithOverrides = applyOverrides(
+      payloadBase,
+      data as Record<string, unknown>,
+      {
+        venue_category_id: (_current, d) =>
+          toArrayOrNull(
+            d["venue_category_id"] as string[] | string | null | undefined,
+          ),
+        attribute_ids: (_current, d) =>
+          toArrayOrNull(
+            d["attribute_ids"] as string[] | string | null | undefined,
+          ),
+        is_active: (_current, d) =>
+          normalizeBoolean(
+            d["is_active"] as boolean | string | number | null | undefined,
+          ),
+        image_featured_id: (_current) =>
+          imageStorageId ?? data.image_featured_id ?? null,
+        card_details: (_current, d) =>
+          d["card_details"] !== undefined
+            ? (typeof d["card_details"] === "string" ? d["card_details"] : null)
+            : undefined,
+      },
+    );
+
+    const payload = payloadWithOverrides as Partial<_TablesInsert<"venues">>;
 
     try {
-      const created = await SupabaseVenuesService.create(
-        client,
-        payload as unknown as Record<string, unknown>,
-      );
+      const created = await SupabaseVenuesService.create(client, payload);
       const enriched = await SupabaseVenuesService.enrichVenueRow(
         client,
         created,
@@ -249,63 +247,50 @@ export class VenuesApiController
       }
     }
 
-    const changes: Record<string, unknown> = {
-      updated_at: new Date().toISOString(),
-    };
-    if (data.name !== undefined) {
-      changes.name = data.name ? data.name.trim() : null;
-    }
-    if (data.description !== undefined) {
-      changes.description = data.description ? data.description.trim() : null;
-    }
-    if (data.location_latitude !== undefined) {
-      changes.location_latitude = data.location_latitude
-        ? data.location_latitude.trim()
-        : null;
-    }
-    if (data.location_longitude !== undefined) {
-      changes.location_longitude = data.location_longitude
-        ? data.location_longitude.trim()
-        : null;
-    }
-    if (data.phone_no !== undefined) {
-      changes.phone_no = data.phone_no ? data.phone_no.trim() : null;
-    }
-    if (data.email !== undefined) {
-      changes.email = data.email ? data.email.trim() : null;
-    }
-    if (data.address !== undefined) {
-      changes.address = data.address ? data.address.trim() : null;
-    }
-    if (data.order_display !== undefined) {
-      changes.order_display = data.order_display;
-    }
-    if (data.contact_id !== undefined) {
-      changes.contact_id = data.contact_id || null;
-    }
-    if (data.venue_category_id !== undefined) {
-      changes.venue_category_id = toArrayOrNull(data.venue_category_id);
-    }
-    if (data.attribute_ids !== undefined) {
-      changes.attribute_ids = toArrayOrNull(data.attribute_ids);
-    }
-    if (data.is_active !== undefined) {
-      changes.is_active = normalizeBoolean(data.is_active);
-    }
-    if (data.business_hours !== undefined) {
-      changes.business_hours = data.business_hours;
-    }
-    if (data.image_featured_id !== undefined || imageStorageId) {
-      changes.image_featured_id = imageStorageId || data.image_featured_id ||
-        null;
-    }
+    // Build changes base
+    const changesBase = buildPayloadBase(data as Record<string, unknown>, {
+      exclude: ["image_file", "image_base64"],
+    });
+    changesBase["updated_at"] = new Date().toISOString();
+    // Apply overrides
+    const changesWithOverrides = applyOverrides(
+      changesBase,
+      data as Record<string, unknown>,
+      {
+        venue_category_id: (_current, d) =>
+          d["venue_category_id"] !== undefined
+            ? toArrayOrNull(
+              d["venue_category_id"] as string[] | string | null | undefined,
+            )
+            : undefined,
+        attribute_ids: (_current, d) =>
+          d["attribute_ids"] !== undefined
+            ? toArrayOrNull(
+              d["attribute_ids"] as string[] | string | null | undefined,
+            )
+            : undefined,
+        is_active: (_current, d) =>
+          d["is_active"] !== undefined
+            ? normalizeBoolean(
+              d["is_active"] as boolean | string | number | null | undefined,
+            )
+            : undefined,
+        image_featured_id: (_current) =>
+          imageStorageId !== null || data.image_featured_id !== undefined
+            ? (imageStorageId || data.image_featured_id || null)
+            : undefined,
+        card_details: (_current, d) =>
+          d["card_details"] !== undefined
+            ? (typeof d["card_details"] === "string" ? d["card_details"] : null)
+            : undefined,
+      },
+    );
+
+    const changes: Partial<_TablesUpdate<"venues">> =
+      changesWithOverrides as Partial<_TablesUpdate<"venues">>;
 
     try {
-      const updated = await SupabaseVenuesService.update(
-        client,
-        id,
-        changes as unknown as Record<string, unknown>,
-      );
+      const updated = await SupabaseVenuesService.update(client, id, changes);
       const enriched = await SupabaseVenuesService.enrichVenueRow(
         client,
         updated,

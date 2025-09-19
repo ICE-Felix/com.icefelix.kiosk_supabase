@@ -970,11 +970,59 @@ export type Database = {
         }
         Relationships: []
       }
+      venue_products: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          end_date: string | null
+          id: number
+          name: string
+          price: number
+          start_date: string
+          type: Database["public"]["Enums"]["venue_products_type_enum"]
+          updated_at: string | null
+          venue_id: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          end_date?: string | null
+          id?: number
+          name: string
+          price: number
+          start_date?: string
+          type?: Database["public"]["Enums"]["venue_products_type_enum"]
+          updated_at?: string | null
+          venue_id?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          end_date?: string | null
+          id?: number
+          name?: string
+          price?: number
+          start_date?: string
+          type?: Database["public"]["Enums"]["venue_products_type_enum"]
+          updated_at?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_products_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venues: {
         Row: {
           address: string | null
           attribute_ids: string[] | null
           business_hours: Json | null
+          card_details: string | null
           contact_id: string | null
           created_at: string
           deleted_at: string | null
@@ -996,6 +1044,7 @@ export type Database = {
           address?: string | null
           attribute_ids?: string[] | null
           business_hours?: Json | null
+          card_details?: string | null
           contact_id?: string | null
           created_at?: string
           deleted_at?: string | null
@@ -1017,6 +1066,7 @@ export type Database = {
           address?: string | null
           attribute_ids?: string[] | null
           business_hours?: Json | null
+          card_details?: string | null
           contact_id?: string | null
           created_at?: string
           deleted_at?: string | null
