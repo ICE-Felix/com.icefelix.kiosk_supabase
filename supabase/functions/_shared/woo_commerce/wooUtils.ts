@@ -17,7 +17,7 @@ export interface WooCommerceConfig {
 
 // Default configuration - should be updated with your actual WooCommerce details
 export const WOO_CONFIG: WooCommerceConfig = {
-    baseUrl: "https:/shop.mommyhai.com/wp-json/wc/v3",
+    baseUrl: "https://shop.mommyhai.com/wp-json/wc/v3",
     consumerKey: "ck_69d5ec4e0351c66c9b334daa7477c9bc7b4da0d1",
     consumerSecret: "cs_7a907a1af0dd9e70fc4885ad9d4422b5a57008c4",
     version: "v3",
