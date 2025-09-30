@@ -13,7 +13,6 @@ interface VenueCategoriesData {
 
 export class VenueCategoriesApiController
   extends Controller<VenueCategoriesData> {
-
   // Validation method
   private validateVenueCategoriesData(
     data: VenueCategoriesData,
@@ -71,9 +70,12 @@ export class VenueCategoriesApiController
   }
 
   // Helper method to fetch parent name for a category
-  private async fetchParentName(client: any, parentId: string): Promise<string | null> {
+  private async fetchParentName(
+    client: any,
+    parentId: string,
+  ): Promise<string | null> {
     if (!parentId) return null;
-    
+
     try {
       const { data: parentData, error } = await client
         .from("venue_categories")
@@ -81,12 +83,12 @@ export class VenueCategoriesApiController
         .eq("id", parentId)
         .is("deleted_at", null)
         .single();
-      
+
       if (error || !parentData) {
         console.log("Error fetching parent category:", error);
         return null;
       }
-      
+
       return parentData.name;
     } catch (error) {
       console.log("Exception fetching parent category:", error);
@@ -97,11 +99,49 @@ export class VenueCategoriesApiController
   // Helper method to add parent_name to category data
   private async addParentName(client: any, category: any): Promise<any> {
     if (category && category.parent_id) {
-      category.parent_name = await this.fetchParentName(client, category.parent_id);
+      category.parent_name = await this.fetchParentName(
+        client,
+        category.parent_id,
+      );
     } else {
       category.parent_name = null;
     }
     return category;
+  }
+
+  // Helper method to get parents only venue categories
+  private async getParentsOnlyCategories(client: any): Promise<any[]> {
+    const { data: categories, error } = await client
+      .from("venue_categories")
+      .select("*")
+      .is("parent_id", null)
+      .is("deleted_at", null)
+      .order("name", { ascending: true });
+
+    if (error) {
+      throw error;
+    }
+
+    return categories;
+  }
+
+  // Helper method to get venue categories by parent id
+  private async getCategoriesByParentId(
+    client: any,
+    parentId: string,
+  ): Promise<any[]> {
+    const { data: categories, error } = await client
+      .from("venue_categories")
+      .select("*")
+      .eq("parent_id", parentId)
+      .is("deleted_at", null)
+      .order("name", { ascending: true });
+
+    if (error) {
+      throw error;
+    }
+
+    return categories;
   }
 
   // Helper method to get hierarchical venue categories
@@ -156,6 +196,8 @@ export class VenueCategoriesApiController
     // Check if hierarchical view is requested
     const url = new URL(_req!.url);
     const hierarchical = url.searchParams.get("hierarchical") === "true";
+    const parentsOnly = url.searchParams.get("parents_only") === "true";
+    const parentId = url.searchParams.get("parent_id");
 
     if (id) {
       console.log(`API: Fetching venue category with id: ${id}`);
@@ -165,7 +207,7 @@ export class VenueCategoriesApiController
         .eq("id", id)
         .is("deleted_at", null)
         .single();
-        
+
       if (error) {
         return ResponseService.error(
           "Error fetching venue category",
@@ -175,10 +217,10 @@ export class VenueCategoriesApiController
           ResponseType.API,
         );
       }
-      
+
       // Add parent_name to the category data
       const categoryWithParentName = await this.addParentName(client, data);
-      
+
       return ResponseService.success(
         categoryWithParentName,
         200,
@@ -208,13 +250,56 @@ export class VenueCategoriesApiController
       }
     }
 
+    if (parentsOnly) {
+      console.log("API: Fetching parents only venue categories");
+      try {
+        const parentsOnlyData = await this.getParentsOnlyCategories(client);
+        return ResponseService.success(
+          parentsOnlyData,
+          200,
+          undefined,
+          ResponseType.API,
+        );
+      } catch (error) {
+        console.log("Exception fetching parents only venue categories:", error);
+        return ResponseService.error(
+          "Error fetching parents only venue categories",
+          "FETCH_ERROR",
+          400,
+          error as Record<string, unknown>,
+          ResponseType.API,
+        );
+      }
+    }
+
+    if (parentId) {
+      console.log(`API: Fetching venue categories by parent id: ${parentId}`);
+      try {
+        const categories = await this.getCategoriesByParentId(client, parentId);
+        return ResponseService.success(
+          categories,
+          200,
+          undefined,
+          ResponseType.API,
+        );
+      } catch (error) {
+        return ResponseService.error(
+          "Error fetching venue categories by parent id",
+          "FETCH_ERROR",
+          400,
+          error as Record<string, unknown>,
+          ResponseType.API,
+        );
+      }
+    }
+
     console.log("API: Fetching all venue categories");
     const { data, error } = await client
       .from("venue_categories")
       .select("*")
       .is("deleted_at", null)
       .order("name", { ascending: true });
-      
+
     if (error) {
       return ResponseService.error(
         "Error fetching venue categories",
@@ -224,14 +309,14 @@ export class VenueCategoriesApiController
         ResponseType.API,
       );
     }
-    
+
     // Add parent_name to each category if parent exists
     const categoriesWithParentNames = [];
     for (const category of data || []) {
       const categoryWithParentName = await this.addParentName(client, category);
       categoriesWithParentNames.push(categoryWithParentName);
     }
-    
+
     return ResponseService.success(
       categoriesWithParentNames,
       200,
@@ -294,7 +379,7 @@ export class VenueCategoriesApiController
       .insert(venueCategoryData)
       .select("*")
       .single();
-      
+
     if (error) {
       return ResponseService.error(
         "Error creating venue category",
@@ -304,10 +389,13 @@ export class VenueCategoriesApiController
         ResponseType.API,
       );
     }
-    
+
     // Add parent_name to the created category data
-    const categoryWithParentName = await this.addParentName(client, insertedData);
-    
+    const categoryWithParentName = await this.addParentName(
+      client,
+      insertedData,
+    );
+
     return ResponseService.created(
       categoryWithParentName,
       insertedData.id,
@@ -383,7 +471,10 @@ export class VenueCategoriesApiController
       venueCategoryData.parent_id = data.parent_id;
     }
 
-    console.log(`API: Updating venue category with id: ${id}`, venueCategoryData);
+    console.log(
+      `API: Updating venue category with id: ${id}`,
+      venueCategoryData,
+    );
 
     const { data: updatedData, error } = await client
       .from("venue_categories")
@@ -392,7 +483,7 @@ export class VenueCategoriesApiController
       .is("deleted_at", null)
       .select("*")
       .single();
-      
+
     if (error) {
       return ResponseService.error(
         "Error updating venue category",
@@ -402,10 +493,13 @@ export class VenueCategoriesApiController
         ResponseType.API,
       );
     }
-    
+
     // Add parent_name to the updated category data
-    const categoryWithParentName = await this.addParentName(client, updatedData);
-    
+    const categoryWithParentName = await this.addParentName(
+      client,
+      updatedData,
+    );
+
     return ResponseService.success(
       categoryWithParentName,
       200,
