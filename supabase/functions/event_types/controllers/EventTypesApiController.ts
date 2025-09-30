@@ -2,23 +2,26 @@ import { ResponseService } from "../../_shared/services/ResponseService.ts";
 import { ResponseType } from "../../_shared/services/ErrorsService.ts";
 import { Controller } from "../../_shared/controllers/Controller.ts";
 import { AuthenticationService } from "../../_shared/services/AuthenticationService.ts";
+import { SupabaseEventTypesService } from "../../_shared/supabase/event_types/supabaseEventTypes.ts";
+import type { Tables as _Tables } from "../../_shared/supabase/event_types/event_types.types.ts";
+
+type EventTypeRow = _Tables<"event_types">;
 
 // Define resource data interface
 interface EventTypesResourceData {
   name: string;
-  is_active: boolean;
+  is_active: boolean | string | number;
   [key: string]: unknown;
 }
 
-export class EventTypesApiController extends Controller<EventTypesResourceData> {
-  
-    // Validation method
+export class EventTypesApiController
+  extends Controller<EventTypesResourceData> {
+  // Validation method
   private validateEventTypesData(
     data: EventTypesResourceData,
   ): { isValid: boolean; errors: string[] } {
     const errors: string[] = [];
 
-    // Validate required fields
     if (
       !data.name || typeof data.name !== "string" ||
       data.name.trim() === ""
@@ -26,21 +29,22 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
       errors.push("name is required and must be a non-empty string");
     }
 
-        // Validate boolean fields if provided
-    if (data.is_active !== undefined) {
-      if (typeof data.is_active !== "boolean" && 
-          typeof data.is_active !== "string" && 
-          typeof data.is_active !== "number") {
-        errors.push("is_active must be a boolean, string ('1'/'0'/'true'/'false'), or number (1/0)");
-      } else if (typeof data.is_active === "string" && 
-                 data.is_active !== "1" && 
-                 data.is_active !== "0" &&
-                 data.is_active.toLowerCase() !== "true" &&
-                 data.is_active.toLowerCase() !== "false") {
-        errors.push("is_active string value must be '1', '0', 'true', or 'false'");
-      } else if (typeof data.is_active === "number" && 
-                 data.is_active !== 1 && 
-                 data.is_active !== 0) {
+    const v = data.is_active;
+    if (v !== undefined) {
+      const isBoolLike = typeof v === "boolean" || typeof v === "string" ||
+        typeof v === "number";
+      if (!isBoolLike) {
+        errors.push(
+          "is_active must be a boolean, string ('1'/'0'/'true'/'false'), or number (1/0)",
+        );
+      } else if (typeof v === "string") {
+        const s = v.toLowerCase();
+        if (s !== "1" && s !== "0" && s !== "true" && s !== "false") {
+          errors.push(
+            "is_active string value must be '1', '0', 'true', or 'false'",
+          );
+        }
+      } else if (typeof v === "number" && v !== 1 && v !== 0) {
         errors.push("is_active number value must be 1 or 0");
       }
     }
@@ -57,7 +61,6 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
   ): { isValid: boolean; errors: string[] } {
     const errors: string[] = [];
 
-    // Validate name if present
     if (data.name !== undefined) {
       if (
         !data.name || typeof data.name !== "string" ||
@@ -67,21 +70,22 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
       }
     }
 
-    // Validate boolean fields if provided
     if (data.is_active !== undefined) {
-      if (typeof data.is_active !== "boolean" && 
-          typeof data.is_active !== "string" && 
-          typeof data.is_active !== "number") {
-        errors.push("is_active must be a boolean, string ('1'/'0'/'true'/'false'), or number (1/0)");
-      } else if (typeof data.is_active === "string" && 
-                 data.is_active !== "1" && 
-                 data.is_active !== "0" &&
-                 data.is_active.toLowerCase() !== "true" &&
-                 data.is_active.toLowerCase() !== "false") {
-        errors.push("is_active string value must be '1', '0', 'true', or 'false'");
-      } else if (typeof data.is_active === "number" && 
-                 data.is_active !== 1 && 
-                 data.is_active !== 0) {
+      const v = data.is_active;
+      const isBoolLike = typeof v === "boolean" || typeof v === "string" ||
+        typeof v === "number";
+      if (!isBoolLike) {
+        errors.push(
+          "is_active must be a boolean, string ('1'/'0'/'true'/'false'), or number (1/0)",
+        );
+      } else if (typeof v === "string") {
+        const s = v.toLowerCase();
+        if (s !== "1" && s !== "0" && s !== "true" && s !== "false") {
+          errors.push(
+            "is_active string value must be '1', '0', 'true', or 'false'",
+          );
+        }
+      } else if (typeof v === "number" && v !== 1 && v !== 0) {
         errors.push("is_active number value must be 1 or 0");
       }
     }
@@ -91,18 +95,13 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
       errors,
     };
   }
-  
-  // Boolean conversion helper for is_active field
-  private convertBooleanValue(value: any): boolean {
-    if (typeof value === "boolean") {
-      return value;
-    }
+
+  private convertBooleanValue(value: unknown): boolean {
+    if (typeof value === "boolean") return value;
     if (typeof value === "string") {
       return value === "1" || value.toLowerCase() === "true";
     }
-    if (typeof value === "number") {
-      return value === 1;
-    }
+    if (typeof value === "number") return value === 1;
     return false;
   }
 
@@ -112,58 +111,33 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
 
     const { client } = await AuthenticationService.authenticate(_req!);
 
-    this.logAction(typeof client);
-
     if (id) {
-      console.log(`API: Fetching event type with id: ${id}`);
-      return client
-        .from("event_types")
-        .select("*")
-        .eq("id", id)
-        .is("deleted_at", null)
-        .single()
-        .then(({ data, error }) => {
-          if (error) {
-            return ResponseService.error(
-              "Error fetching event type",
-              error.code,
-              400,
-              error,
-              ResponseType.API,
-            );
-          }
-          return ResponseService.success(
-            data,
-            200,
-            undefined,
-            ResponseType.API,
-          );
-        });
-    }
-
-    console.log("API: Fetching all event types");
-    return client
-      .from("event_types")
-      .select("*")
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (error) {
-          return ResponseService.error(
-            "Error fetching event types",
-            error.code,
-            400,
-            error,
-            ResponseType.API,
-          );
-        }
-        return ResponseService.success(
-          data,
-          200,
-          undefined,
+      try {
+        const row = await SupabaseEventTypesService.getById(client, id);
+        return ResponseService.success(row, 200, undefined, ResponseType.API);
+      } catch (error: unknown) {
+        return ResponseService.error(
+          "Error fetching event type",
+          "EVENT_TYPES_GET_BY_ID_ERROR",
+          400,
+          { error: error instanceof Error ? error.message : String(error) },
           ResponseType.API,
         );
-      });
+      }
+    }
+
+    try {
+      const rows = await SupabaseEventTypesService.list(client);
+      return ResponseService.success(rows, 200, undefined, ResponseType.API);
+    } catch (error: unknown) {
+      return ResponseService.error(
+        "Error fetching event types",
+        "EVENT_TYPES_GET_ALL_ERROR",
+        400,
+        { error: error instanceof Error ? error.message : String(error) },
+        ResponseType.API,
+      );
+    }
   }
 
   override async post(
@@ -172,7 +146,6 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
   ): Promise<Response> {
     this.logAction("EventTypesAPI POST", { data });
 
-    // Validate news category data
     const validation = this.validateEventTypesData(data);
     if (!validation.isValid) {
       return Promise.resolve(ResponseService.error(
@@ -186,35 +159,21 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
 
     const { client } = await AuthenticationService.authenticate(_req!);
 
-    // Prepare data for insertion (trim strings)
-    const eventTypeData = {
-      name: data.name.trim(),
-      is_active: this.convertBooleanValue(data.is_active),
-    };
-
-    console.log("API: Creating new event type", eventTypeData);
-
-    return client
-      .from("event_types")
-      .insert(eventTypeData)
-      .select()
-      .single()
-      .then(({ data, error }) => {
-        if (error) {
-          return ResponseService.error(
-            "Error creating event type",
-            error.code,
-            400,
-            error,
-            ResponseType.API,
-          );
-        }
-        return ResponseService.created(
-          data,
-          data.id,
-          ResponseType.API,
-        );
+    try {
+      const created = await SupabaseEventTypesService.create(client, {
+        name: data.name.trim(),
+        is_active: this.convertBooleanValue(data.is_active),
       });
+      return ResponseService.created(created, created.id, ResponseType.API);
+    } catch (error: unknown) {
+      return ResponseService.error(
+        "Error creating event type",
+        "EVENT_TYPES_CREATE_ERROR",
+        400,
+        { error: error instanceof Error ? error.message : String(error) },
+        ResponseType.API,
+      );
+    }
   }
 
   override async put(
@@ -224,7 +183,6 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
   ): Promise<Response> {
     this.logAction("EventTypesAPI PUT", { id, data });
 
-    // Validate news category data (only validates present fields)
     const validation = this.validateEventTypesDataForUpdate(data);
     if (!validation.isValid) {
       return Promise.resolve(ResponseService.error(
@@ -238,46 +196,23 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
 
     const { client } = await AuthenticationService.authenticate(_req!);
 
-    // Prepare data for update (only include fields that were sent)
-    const eventTypeData: Record<string, any> = {
-      updated_at: new Date().toISOString(),
-    };
-
-    // Only add name field if it was provided in the request
-    if (data.name !== undefined) {
-      eventTypeData.name = data.name.trim();
-    }
-
-    if (data.is_active !== undefined) {
-      eventTypeData.is_active = this.convertBooleanValue(data.is_active);
-    }
-
-    console.log(`API: Updating event type with id: ${id}`, eventTypeData);
-
-    return client
-      .from("event_types")
-      .update(eventTypeData)
-      .eq("id", id)
-      .is("deleted_at", null)
-      .select()
-      .single()
-      .then(({ data, error }) => {
-        if (error) {
-          return ResponseService.error(
-            "Error updating event type",
-            error.code,
-            400,
-            error,
-            ResponseType.API,
-          );
-        }
-        return ResponseService.success(
-          data,
-          200,
-          undefined,
-          ResponseType.API,
-        );
+    try {
+      const updated = await SupabaseEventTypesService.update(client, id, {
+        name: data.name !== undefined ? data.name.trim() : undefined,
+        is_active: data.is_active !== undefined
+          ? this.convertBooleanValue(data.is_active)
+          : undefined,
       });
+      return ResponseService.success(updated, 200, undefined, ResponseType.API);
+    } catch (error: unknown) {
+      return ResponseService.error(
+        "Error updating event type",
+        "EVENT_TYPES_UPDATE_ERROR",
+        400,
+        { error: error instanceof Error ? error.message : String(error) },
+        ResponseType.API,
+      );
+    }
   }
 
   override async delete(id: string, _req?: Request): Promise<Response> {
@@ -285,34 +220,17 @@ export class EventTypesApiController extends Controller<EventTypesResourceData> 
 
     const { client } = await AuthenticationService.authenticate(_req!);
 
-    console.log(`API: Soft deleting event type with id: ${id}`);
-
-    return client
-      .from("event_types")
-      .update({
-        deleted_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", id)
-      .is("deleted_at", null)
-      .select()
-      .single()
-      .then(({ data, error }) => {
-        if (error) {
-          return ResponseService.error(
-            "Error deleting event type",
-            error.code,
-            400,
-            error,
-            ResponseType.API,
-          );
-        }
-        return ResponseService.success(
-          { deleted: true, id: data.id },
-          200,
-          undefined,
-          ResponseType.API,
-        );
-      });
+    try {
+      const result = await SupabaseEventTypesService.softDelete(client, id);
+      return ResponseService.success(result, 200, undefined, ResponseType.API);
+    } catch (error: unknown) {
+      return ResponseService.error(
+        "Error deleting event type",
+        "EVENT_TYPES_DELETE_ERROR",
+        400,
+        { error: error instanceof Error ? error.message : String(error) },
+        ResponseType.API,
+      );
+    }
   }
 }
