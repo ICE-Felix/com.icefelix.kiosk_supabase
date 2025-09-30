@@ -9,6 +9,7 @@ interface ContactsData {
   last_name: string;
   phone_no?: string;
   email?: string;
+  type?: string; // Department type (e.g., "Management", "Sales", "Support", etc.)
   [key: string]: unknown;
 }
 
@@ -42,6 +43,13 @@ export class ContactsApiController extends Controller<ContactsData> {
     // Validate phone_no if provided (basic check for non-empty string)
     if (data.phone_no && typeof data.phone_no === 'string' && data.phone_no.trim() === '') {
       errors.push('phone_no must be a non-empty string if provided');
+    }
+
+    // Validate type (department) if provided
+    if (data.type !== undefined && data.type !== null) {
+      if (typeof data.type !== 'string' || data.type.trim() === '') {
+        errors.push('type must be a non-empty string if provided');
+      }
     }
 
     return {
@@ -81,6 +89,13 @@ export class ContactsApiController extends Controller<ContactsData> {
     if (data.phone_no !== undefined && data.phone_no !== null) {
       if (typeof data.phone_no === 'string' && data.phone_no.trim() === '') {
         errors.push('phone_no must be a non-empty string if provided');
+      }
+    }
+
+    // Validate type (department) if provided
+    if (data.type !== undefined && data.type !== null) {
+      if (typeof data.type !== 'string' || data.type.trim() === '') {
+        errors.push('type must be a non-empty string if provided');
       }
     }
 
@@ -172,7 +187,8 @@ export class ContactsApiController extends Controller<ContactsData> {
       first_name: data.first_name.trim(),
       last_name: data.last_name.trim(),
       phone_no: data.phone_no?.trim() || null,
-      email: data.email?.trim() || null
+      email: data.email?.trim() || null,
+      type: data.type?.trim() || null
     };
     
     console.log("API: Creating new contact", contactData);
@@ -237,6 +253,10 @@ export class ContactsApiController extends Controller<ContactsData> {
     
     if (data.email !== undefined) {
       contactData.email = data.email?.trim() || null;
+    }
+    
+    if (data.type !== undefined) {
+      contactData.type = data.type?.trim() || null;
     }
     
     console.log(`API: Updating contact with id: ${id}`, contactData);

@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Gallery Management System** - Complete image management for venues with Supabase Storage integration
+  - **Full CRUD Operations**: Upload, list, and delete images with comprehensive validation
+  - **Gallery-Venue Integration**: Seamless integration with venues table via `gallery_id` foreign key
+  - **Multi-Image Support**: Upload 1-6 images per gallery with configurable limits
+  - **Image Validation**: File size limits (5MB), MIME type validation (JPEG, PNG, WebP), and base64 format support
+  - **Primary Image Designation**: Automatic primary image selection with one-per-gallery constraint
+  - **Display Order Management**: Configurable image ordering with automatic sequencing
+  - **Supabase Storage Integration**: Automatic file upload to `venue-galleries` bucket with unique naming
+  - **Public URL Generation**: Automatic public URL generation for all uploaded images
+  - **Smart Gallery Creation**: Automatic gallery creation when uploading to new venue
+  - **Gallery Capacity Management**: Prevents empty galleries and enforces maximum image limits
+  - **Enhanced Error Handling**: Detailed validation feedback with field-specific error messages
+  - **Storage Test Endpoint**: Diagnostic endpoint for verifying storage configuration and bucket setup
+  - **Comprehensive API Documentation**: Complete testing guide with cURL examples and troubleshooting
+  - **New Files Created**:
+    - `supabase/functions/_shared/controllers/GalleryController.ts` - Complete gallery management controller
+    - `supabase/functions/gallery/index.ts` - Gallery API endpoints and routing
+    - `supabase/functions/test-storage/index.ts` - Storage diagnostic and setup utility
+    - `GALLERY_TROUBLESHOOTING.md` - Comprehensive troubleshooting guide
+    - `setup_gallery_schema.sql` - Database schema setup script
 - **Venue Categories Hierarchical Support** - Complete hierarchical filtering and display functionality
   - Enhanced parent-child relationship support with `parent_id` parameter filtering
   - Added `parent_id=is.null` support for querying top-level categories (WHERE parent_id IS NULL)
@@ -74,8 +94,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Realistic test data** with venue-appropriate examples (hotels, restaurants, educational centers)
   - **Validation testing** scenarios for error handling
   - **Web interface testing** with HTML Accept headers
+- **Contracts Management System** - Complete contract lifecycle management with partner and type relationships
+  - **Full CRUD Operations**: Create, read, update, and delete contracts with comprehensive validation
+  - **Contract Type Integration**: Seamless integration with contract_types table via `type_id` foreign key
+  - **Partner Relationship Support**: Automatic partner name population through `partner_id` references
+  - **Data Enrichment**: Automatic population of contract type names and partner names in responses
+  - **Comprehensive Validation**: Contract number validation, UUID validation for foreign keys, and field-specific error messages
+  - **File URL Management**: Support for contract document storage with URL validation
+  - **Status Management**: Boolean `is_active` field with flexible input format support (boolean, string, number)
+  - **Soft Delete Functionality**: Proper soft deletion with `deleted_at` timestamp management
+  - **Enhanced Error Handling**: Detailed validation feedback with field-specific error messages
+  - **Response Data Enrichment**: Automatic inclusion of related contract type and partner information
+  - **Async/Await Support**: Proper asynchronous data processing for related entity lookups
+  - **Interface Design**: Clean separation between ContractsData (input) and ContractsResponseData (output)
+  - **UUID Validation**: Robust UUID validation for all foreign key relationships
+  - **Comment Support**: Full text comments field for contract notes and documentation
+  - **Contract Numbering**: Required contract number field with string validation
+  - **API Endpoints**: Complete REST API with GET, POST, PUT, DELETE operations
+  - **Web Interface Support**: Dual API/Web controller architecture for different client needs
 
 ### Fixed
+- **Gallery Storage Upload Issues** - Resolved "No response received while uploading to storage" error
+  - Fixed missing `venue-galleries` storage bucket configuration
+  - Enhanced GalleryController with detailed error logging and debugging information
+  - Added comprehensive storage validation and automatic bucket creation
+  - Fixed Supabase client type casting issues in storage operations
+  - Added proper error handling for storage upload failures with detailed error messages
+  - Fixed public URL generation for uploaded images
+  - Enhanced storage deletion operations with proper error handling
 - **Venues API Type Annotations** - Resolved Supabase client type compatibility issues
   - Fixed missing `SupabaseAdmin` import causing runtime errors in image upload functionality
   - Resolved type annotation conflicts between custom `SupabaseClient` and global `SupabaseClient` types
@@ -106,6 +152,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Fixed validation logic for optional fields and partial updates
 
 ### Changed
+- **Venues Data Structure** - Enhanced venue management capabilities with gallery support
+  - **Gallery Integration**: Added `gallery_id` field to venues table and VenuesData interface
+  - **Gallery Validation**: Enhanced validation methods to support gallery UUID references
+  - **Gallery Response Data**: Added `gallery_info` to VenueResponseData interface for image metadata
+  - **Gallery Relationship**: Automatic gallery information population in venue responses
 - **Venues Data Structure** - Enhanced venue management capabilities
   - Updated venue interface to support all database fields
   - Added comprehensive relationship support (contacts, categories, countries, regions)
@@ -115,6 +166,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Enhanced Validation Architecture**: Integrated business hours validation into create and update operations
   - **Flexible Data Types**: Support for BusinessHours object type and JSON string formats
   - **Database Schema Integration**: Automatic JSON conversion for business_hours field storage
+- **Contracts Data Structure** - Simplified and standardized contract management schema
+  - **Field Renaming**: Changed `contract_type_id` to `type_id` for consistency with other controllers
+  - **Interface Simplification**: Updated ContractsData interface with streamlined field naming
+  - **Validation Optimization**: Simplified validation logic by removing redundant field checks
+  - **CRUD Operations Update**: Updated all create, read, update, delete operations to use new field names
+  - **Database Schema Alignment**: Aligned API field names with updated database schema structure
+- **Contacts Data Structure** - Enhanced contact management with department type support
+  - **Department Type Field**: Added `type` field to ContactsData interface for department categorization
+  - **Department Validation**: Added validation for department type field with string validation
+  - **CRUD Operations Enhancement**: Updated create, read, update, delete operations with department type support
+  - **Department Examples**: Support for department types like "Management", "Sales", "Support", "HR", "IT"
+  - **Optional Field Support**: Department type is optional and can be null or omitted
+- **Venue Categories URL Field** - Enhanced dropdown support with dynamic URL generation
+  - **URL Field Addition**: Added `url` field to VenueCategoryResponseData interface for dropdown navigation
+  - **Smart URL Generation**: Automatic URL generation based on category level and child relationships
+  - **Cascading Dropdown Support**: URLs point to child categories for building dynamic dropdown interfaces
+  - **Level-Based URLs**: Level 1 categories get URLs for Level 2, Level 2 categories get URLs for Level 3
+  - **Conditional URL Population**: URLs only generated for categories that have children (`has_children: true`)
 - **Validation Architecture** - Standardized validation across all APIs
   - Unified validation method patterns for create vs update operations
   - Enhanced error reporting with detailed field-specific messages
@@ -198,6 +267,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Boolean field validation supporting multiple input formats (boolean, "1"/"0", 1/0)
   - Partial update validation for selective field updates
   - Comprehensive error reporting with field-specific messages
+
+### Technical Details - Gallery Management System
+- **Database Schema Design**: Comprehensive two-table architecture for gallery and image management
+  - `galleries` table with venue relationship, metadata, and soft deletion support
+  - `gallery_images` table with file information, display ordering, and primary image designation
+  - Foreign key relationships: `venues.gallery_id` → `galleries.id` → `gallery_images.gallery_id`
+  - Automatic triggers for `updated_at` timestamp management and single primary image enforcement
+  - Comprehensive indexing for performance optimization (gallery_id, display_order, is_primary)
+- **Supabase Storage Integration**: Enterprise-grade file storage with proper security policies
+  - `venue-galleries` bucket with public access and authenticated user upload permissions
+  - Unique file naming: `{gallery_id}/{timestamp}-{original_filename}` pattern
+  - Automatic blob conversion from base64 with proper MIME type handling
+  - Public URL generation for immediate image access
+  - Automatic cleanup on image deletion with storage and database synchronization
+- **Upload Processing Pipeline**: Multi-stage validation and processing system
+  - Base64 validation and size calculation before upload
+  - MIME type validation (image/jpeg, image/png, image/webp)
+  - File size limits (5MB) with detailed error reporting
+  - Automatic gallery creation when uploading to new venue
+  - Display order management with automatic sequencing
+  - Primary image designation with single-image-per-gallery constraint
+- **API Endpoint Architecture**: RESTful design with specialized endpoints
+  - `POST /functions/v1/gallery/upload` - Multi-image upload with validation
+  - `GET /functions/v1/gallery/{galleryId}/images` - Gallery image listing with metadata
+  - `DELETE /functions/v1/gallery/delete` - Selective image deletion with constraints
+  - `GET /functions/v1/test-storage` - Storage configuration diagnostic endpoint
+  - Comprehensive CORS handling and authentication integration
+- **Error Handling and Logging**: Production-ready debugging and monitoring
+  - Detailed console logging for upload process tracking
+  - Storage operation error capture with specific error codes
+  - Field-level validation errors with user-friendly messages
+  - Storage bucket existence validation with automatic creation
+  - Upload failure diagnostics with file size, MIME type, and network information
 
 ### Technical Details - Enhanced Validation Methods
 - **VenueGeneralAttributesApiController**: Added missing validation methods
