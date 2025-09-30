@@ -149,6 +149,8 @@ export interface ProductMetaData {
 export interface WooProduct {
     /** Unique identifier for the product */
     id: number;
+    /** Shop ID for multi-shop support */
+    shop_id?: number;
     /** Product name */
     name: string;
     /** Product slug */
@@ -286,6 +288,8 @@ export interface WooProduct {
 export interface WooProductCreate {
     /** Product name */
     name: string;
+    /** Shop ID for multi-shop support */
+    shop_id?: number;
     /** Product slug */
     slug?: string;
     /** Product type */
@@ -378,6 +382,8 @@ export interface WooProductCreate {
 export interface WooProductUpdate {
     /** Product name */
     name?: string;
+    /** Shop ID for multi-shop support */
+    shop_id?: number;
     /** Product slug */
     slug?: string;
     /** Product type */

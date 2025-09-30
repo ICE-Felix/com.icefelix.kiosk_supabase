@@ -1,7 +1,6 @@
 import { ResponseService } from "../../_shared/services/ResponseService.ts";
 import { ResponseType } from "../../_shared/services/ErrorsService.ts";
 import { Controller } from "../../_shared/controllers/Controller.ts";
-import { AuthenticationService } from "../../_shared/services/AuthenticationService.ts";
 import { WooProducts } from "../../_shared/woo_commerce/products/wooProducts.ts";
 import {
     WooProduct,
@@ -12,6 +11,7 @@ import {
 // Define WooCommerce product data interface
 interface WooProductData {
     id?: number;
+    shop_id?: number;
     name: string;
     type?: string;
     status?: string;
@@ -219,6 +219,7 @@ export class WooProductsApiController extends Controller<WooProductData> {
             tags: data.tags || [],
             images: data.images || [],
             attributes: data.attributes || [],
+            shop_id: data.shop_id,
         };
     }
 
@@ -270,6 +271,9 @@ export class WooProductsApiController extends Controller<WooProductData> {
         if (data.images !== undefined) updateData.images = data.images;
         if (data.attributes !== undefined) {
             updateData.attributes = data.attributes;
+        }
+        if (data.shop_id !== undefined) {
+            updateData.shop_id = data.shop_id;
         }
 
         return updateData;
@@ -400,6 +404,10 @@ export class WooProductsApiController extends Controller<WooProductData> {
             errors.push("reviews_allowed must be a boolean");
         }
 
+        if (data.shop_id !== undefined && typeof data.shop_id !== "number") {
+            errors.push("shop_id must be a number");
+        }
+
         return {
             isValid: errors.length === 0,
             errors,
@@ -454,6 +462,10 @@ export class WooProductsApiController extends Controller<WooProductData> {
             typeof data.stock_quantity !== "number"
         ) {
             errors.push("stock_quantity must be a number");
+        }
+
+        if (data.shop_id !== undefined && typeof data.shop_id !== "number") {
+            errors.push("shop_id must be a number");
         }
 
         return {
